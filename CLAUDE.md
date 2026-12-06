@@ -51,6 +51,8 @@ npx prettier --write README.md               # dokümanları biçimle
 - **Ham renk ve sayı yok**: tasarım değerleri `core` `Tokens.kt` / `Colors.kt`. Okunan yazıda `textFaint` kullanma.
 - Mantık ve kullanıcıya görünen metinler `core`'da (testiyle); Compose dosyası yalnız çizer. TalkBack metinleri
   `core` `AccessibilityText.kt` (iOS VoiceOver metinleriyle aynı).
+- Ayarlar ekranlardan **`model.editSettings { it.x = … }`** ile değiştirilir (Swift'teki `m.settings.x = …`).
+  `model.settings.x = …` nesneyi yerinde değiştirir: kayıt, eşitleme bildirimi ve olay çalışmaz.
 - **Tekrar yok**: ortak arayüz parçaları `app/.../ui/` altında, iOS'taki adlarıyla (`ExitConfirm`, `PlayChip`…).
 - Dosyanın başına bir-iki satır Türkçe açıklama yaz: ne yapar, iOS'taki karşılığı.
 - **Bağımlılık:** yalnız Kotlin standart kitaplığı, Android platformu ve AndroidX/Jetpack (Compose, Glance, Credential

@@ -16,6 +16,17 @@ aynısı**, native: **Kotlin + Jetpack Compose**. Ölçüt `solvato-ios` `docs/o
 `core` kendi başına bir Gradle yapısı (`./gradlew -p core test`, Android SDK gerekmez); uygulama onu `includeBuild`
 ile `com.solvato:core` olarak kullanır. Paket adı `com.solvato.app`, en düşük Android 8.0 (API 26), hedef API 36.
 
+### Çekirdek (`core`)
+
+iOS `SolvatoCore`'un dosya dosya karşılığı, tek paket `com.solvato.core`: `logic/` (soru bankası, tur seçimi, ilerleme,
+kodlar, eşitleme, kalıcılık), `app/` (ekranların içerikleri ve metinleri, `AppModel`), `notation/` (nota, porte, piyano
+çizim verisi), `audio/` (ses sentezi). Testler iOS'takilerin karşılığı (237 test) ve altın tablolarla React'ın sonucunu
+karşılaştırır.
+
+Swift'ten farklar: değer türleri (`struct`) değiştirilebilir sınıf + açık `copy()`; Swift `Date` yerine `Instant`;
+yuvarlama Swift/JS kurallarıyla (`swiftRound`, `jsRound`). **Ayarlar ekranlardan hep `model.editSettings { … }` ile
+değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt ve olay çalışmaz.
+
 ### Ortak veri dosyaları
 
 iOS'tan kopyalanır, elle düzenlenmez; CI (`cekirdek-testleri.yml`) her gönderimde ve her sabah `solvato-ios` `main` ile
@@ -35,13 +46,13 @@ harfe çevrilir).
 
 ## Aşamalar
 
-| #   | İş                                                                                                      | Durum   |
-| --- | ------------------------------------------------------------------------------------------------------- | ------- |
-| A0  | Repo, Gradle, CI (testler, derleme, imzalı AAB, dahili test yüklemesi), ortak dosya eşitleme betiği     | bitti   |
-| A1  | `core`: SolvatoCore'un Kotlin'e taşınması, bütün testleri ve altın tablolar                             | sürüyor |
-| A2  | Tasarım sistemi (token, yazı tipi, ortak parçalar), sekmeler ve gezinme, geri tuşu                      |         |
-| A3  | Karşılama, tanıtım, Ana sayfa, soru turları, tur sonucu, kutlamalar, ses ve titreşim                    |         |
-| A4  | Öğren, İlerleme, Profil, Ayarlar, oyunlar, Ritmi Tut, öğretmen kodu, paylaşım ve haftalık rapor         |         |
-| A5  | Hesap (Google) ve eşitleme, kullanım verisi, Bize yaz, hatırlatıcı, widget; sunucu ve panel değişikliği |         |
-| A6  | Tablet düzeni, TalkBack ve yazı boyutu denetimi, performans, iOS görüntüleriyle karşılaştırma           |         |
-| A7  | Play kaydı, görseller, veri güvenliği, kapalı test (12 kişi × 14 gün), yayın                            |         |
+| #   | İş                                                                                                      | Durum |
+| --- | ------------------------------------------------------------------------------------------------------- | ----- |
+| A0  | Repo, Gradle, CI (testler, derleme, imzalı AAB, dahili test yüklemesi), ortak dosya eşitleme betiği     | bitti |
+| A1  | `core`: SolvatoCore'un Kotlin'e taşınması, bütün testleri ve altın tablolar                             | bitti |
+| A2  | Tasarım sistemi (token, yazı tipi, ortak parçalar), sekmeler ve gezinme, geri tuşu                      |       |
+| A3  | Karşılama, tanıtım, Ana sayfa, soru turları, tur sonucu, kutlamalar, ses ve titreşim                    |       |
+| A4  | Öğren, İlerleme, Profil, Ayarlar, oyunlar, Ritmi Tut, öğretmen kodu, paylaşım ve haftalık rapor         |       |
+| A5  | Hesap (Google) ve eşitleme, kullanım verisi, Bize yaz, hatırlatıcı, widget; sunucu ve panel değişikliği |       |
+| A6  | Tablet düzeni, TalkBack ve yazı boyutu denetimi, performans, iOS görüntüleriyle karşılaştırma           |       |
+| A7  | Play kaydı, görseller, veri güvenliği, kapalı test (12 kişi × 14 gün), yayın                            |       |
