@@ -70,7 +70,7 @@ private fun TabSymbol(tab: NavTab, selected: Boolean, size: Double) {
 fun BottomTabs(active: NavTab, onSelect: (NavTab) -> Unit) {
     Column(Modifier.fillMaxWidth().background(ThemeColor.surface.color).navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(Hairline).background(ThemeColor.border.color))
-        Row(Modifier.fillMaxWidth().height(TabMetrics.barHeight.dp)) {
+        Row(Modifier.fillMaxWidth().height(TabMetrics.barHeight.dp).coachTarget("nav")) {
             for (t in NavTab.entries) {
                 val on = t == active
                 Column(
@@ -100,7 +100,7 @@ fun TopTabs(active: NavTab, onSelect: (NavTab) -> Unit) {
     val pill = rounded(Radius.pill)
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = Space.s2.dp), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.boxShadow(BoxShadow.card, pill)
+            Modifier.coachTarget("nav").boxShadow(BoxShadow.card, pill)
                 .background(ThemeColor.surface.color, pill)
                 .border(Hairline, ThemeColor.border.color, pill)
                 .padding(Space.s1.dp),

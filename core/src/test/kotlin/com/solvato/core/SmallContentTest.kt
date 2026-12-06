@@ -248,3 +248,13 @@ class AppNameTest {
         assertTrue(AppStoreLink.line.startsWith("Solfado'yu Google Play'den indir"))
     }
 }
+
+/** Ana sayfa ipuçları: iOS CoachStep.home ile aynı sıra ve metin; son adım sekme çubuğu */
+class CoachStepTest {
+    @Test fun homeSteps() {
+        assertEquals(listOf("level", "today", "games", "categories", "nav"), CoachStep.home.map { it.target })
+        assertEquals("Buradan başla", CoachStep.home[1].title)
+        assertTrue(CoachStep.home[0].text.contains("%80"))
+        assertEquals("5 adımdan 2.", CoachStep.position(1))
+    }
+}

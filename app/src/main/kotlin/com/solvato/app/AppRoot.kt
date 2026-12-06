@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
@@ -39,6 +42,11 @@ import com.solvato.app.design.TypeSizeLimit
 import com.solvato.app.design.color
 import com.solvato.app.screens.PlaceholderScreen
 import com.solvato.app.screens.CelebrationView
+import com.solvato.app.screens.HomeScreen
+import com.solvato.app.ui.CoachState
+import com.solvato.app.ui.CoachmarkView
+import com.solvato.app.ui.LocalCoach
+import com.solvato.core.CoachStep
 import com.solvato.app.screens.QuizScreen
 import com.solvato.app.screens.ResultScreen
 import com.solvato.app.ui.BottomTabs
@@ -84,6 +92,12 @@ fun AppRoot() {
             else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
     }
+    // Ana sayfa ipuçları: Ana sayfada, açılış/tanıtım/kutlama kapalıyken, bir kez (settings.coachDone)
+    val coach = androidx.compose.runtime.remember { CoachState() }
+    var coachIndex by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val showCoach = v == AppView.home && !model.showSplash && !model.showOnboarding && model.celebrate == null && !model.settings.coachDone
+    SideEffect { coach.target = if (showCoach) CoachStep.home[coachIndex].target else null }
+
     // Açılış ekranı A3'te gelir; o zamana kadar hemen kapanır
     LaunchedEffect(Unit) { model.showSplash = false }
     // Ayarlar › Ses / Titreşim (G-07, G-08): kapalıysa hiçbir ses ya da titreşim yok
@@ -107,18 +121,32 @@ fun AppRoot() {
         if (!model.systemBack()) activity?.finish()
     }
 
-    Box(Modifier.fillMaxSize().background(ThemeColor.bg.color), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.fillMaxSize().widthIn(max = Metrics.appMaxWidth.dp)) {
-            if (!v.isFullScreen) {
-                Pages(model, tablet)
-            } else {
-                // Tur ve tur sonucu: sekmelerin üstünde tam ekran
-                Box(Modifier.fillMaxSize().background(ThemeColor.bg.color)) {
-                    if (v.confirmsExit) TypeSizeLimit(AppTypeSize.round) { Screen(model, v) } else Screen(model, v)
+    CompositionLocalProvider(LocalCoach provides coach) {
+        Box(Modifier.fillMaxSize().background(ThemeColor.bg.color), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxSize().widthIn(max = Metrics.appMaxWidth.dp)) {
+                if (!v.isFullScreen) {
+                    Pages(model, tablet)
+                } else {
+                    // Tur ve tur sonucu: sekmelerin üstünde tam ekran
+                    Box(Modifier.fillMaxSize().background(ThemeColor.bg.color)) {
+                        if (v.confirmsExit) TypeSizeLimit(AppTypeSize.round) { Screen(model, v) } else Screen(model, v)
+                    }
                 }
             }
+            model.celebrate?.let { c -> CelebrationView(c) { model.celebrate = null } }
+            if (showCoach) {
+                val target = CoachStep.home[coachIndex].target
+                CoachmarkView(
+                    CoachStep.home, coachIndex, coach.frames[target],
+                    onNext = { coachIndex += 1 },
+                    onBack = { coachIndex = maxOf(0, coachIndex - 1) },
+                    onDone = {
+                        model.editSettings { it.coachDone = true }
+                        coachIndex = 0
+                    },
+                )
+            }
         }
-        model.celebrate?.let { c -> CelebrationView(c) { model.celebrate = null } }
     }
 }
 
@@ -211,6 +239,7 @@ private fun Screen(model: AppModel, v: AppView) {
             )
         }
         AppView.result -> TabletColumn { ResultScreen(model) }
+        AppView.home -> TabletColumn { HomeScreen(model) }
         AppView.dashboard, AppView.chordquiz, AppView.duel -> PlaceholderScreen(model, v)
         else -> TabletColumn { PlaceholderScreen(model, v) }
     }

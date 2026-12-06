@@ -1,6 +1,6 @@
 // Ekran görüntüleri (android.md "Ekran görüntüleri"): Robolectric + Roborazzi ile emülatörsüz, telefon ve tablet, koyu ve
 // açık. Model bellekte (MemoryStore), tanıtım bitmiş. Görüntüler app/build/outputs/roborazzi/<cihaz>/<ad>.png; CI `ekranlar` dalına koyar.
-// A2: sekmeler, alt ekran çubuğu. A3: soru turu, tur sonucu ve kutlama (senaryolar.json ile iOS'la aynı veri). Ekranlar yazıldıkça iOS senaryo adlarıyla buraya eklenir.
+// A2: sekmeler, alt ekran çubuğu. A3: ana sayfa ve ipuçları, soru turu, tur sonucu ve kutlama (senaryolar.json ile iOS'la aynı veri). Ekranlar yazıldıkça iOS senaryo adlarıyla buraya eklenir.
 package com.solvato.app
 
 import androidx.activity.ComponentActivity
@@ -12,7 +12,10 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.solvato.app.design.AppTypeSize
 import com.solvato.app.design.SolvatoTheme
@@ -64,8 +67,6 @@ abstract class EkranTest {
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
     }
 
-    @Test fun anaSayfa() = shot("ana-sayfa", ThemeMode.dark)
-    @Test fun anaSayfaAcik() = shot("ana-sayfa", ThemeMode.light)
     @Test fun profil() = shot("profil", ThemeMode.dark) { go(AppView.profile) }
     /** Gezinme çizimden sonra: ekran modelin değişikliğini izliyor mu */
     @Test fun ayarlar() = shot("ayarlar", ThemeMode.dark, after = { go(AppView.profile); go(AppView.settings) })
@@ -153,6 +154,44 @@ abstract class EkranTest {
         }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
     }
+
+    /** Senaryoyla açılır, çizilir; `swipes` kez yukarı kaydırılır, `nexts` kez "Sıradaki"ye basılır (iOS testPratik, testIpucu) */
+    private fun scenarioShot(name: String, mode: ThemeMode, swipes: Int = 0, nexts: Int = 0) {
+        AudioOutput.disabled = true
+        val m = scenario(name)
+        val state = ModelState(m)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalModelState provides state) {
+                SolvatoTheme(mode) { TypeSizeLimit(AppTypeSize.app) { AppRoot() } }
+            }
+        }
+        fun frames(n: Int) = repeat(n) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
+        frames(40)
+        repeat(swipes) {
+            rule.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.2f) }
+            frames(40)
+        }
+        repeat(nexts) {
+            rule.onNode(hasText("Sıradaki") and hasClickAction()).performClick()
+            frames(30)
+        }
+        frames(20)
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
+    }
+
+    @Test fun pratik() = scenarioShot("pratik", ThemeMode.dark)
+    @Test fun pratikAcik() = scenarioShot("pratik", ThemeMode.light)
+    @Test fun pratikYeni() = scenarioShot("pratik-yeni", ThemeMode.dark)
+    @Test fun pratikOgretmen() = scenarioShot("pratik-ogretmen", ThemeMode.dark)
+    @Test fun pratikHedefTamam() = scenarioShot("pratik-hedef-tamam", ThemeMode.dark)
+    @Test fun pratikAlt() = scenarioShot("pratik-alt", ThemeMode.dark, swipes = 4)
+    @Test fun pratikIpucu1() = scenarioShot("pratik-ipucu-1", ThemeMode.dark)
+    @Test fun pratikIpucu1Acik() = scenarioShot("pratik-ipucu-1", ThemeMode.light)
+    @Test fun pratikIpucu5() = scenarioShot("pratik-ipucu-5", ThemeMode.dark, nexts = 4)
 
     @Test fun sonuc() = resultShot("sonuc", ThemeMode.dark)
     @Test fun sonucAcik() = resultShot("sonuc", ThemeMode.light)

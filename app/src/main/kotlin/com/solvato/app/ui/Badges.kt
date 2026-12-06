@@ -95,6 +95,8 @@ fun StatPill(
     label: String,
     /** Verilmezse hap basılmaz, yalnız bilgi verir */
     onClick: (() -> Unit)? = null,
+    /** TalkBack eylem adı (ör. "Seri hakkında bilgi") */
+    hint: String? = null,
     leading: @Composable () -> Unit,
 ) {
     val shape = rounded(Radius.pill)
@@ -102,7 +104,7 @@ fun StatPill(
         Modifier
             // ölçekten değil: hap en az 36 (web)
             .heightIn(min = 36.dp)
-            .then(if (onClick != null) Modifier.plainClick(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.plainClick(label = hint, onClick = onClick) else Modifier)
             .background(tone.base.opacity(0.12), shape)
             .border(Hairline, tone.base.opacity(0.3), shape)
             .padding(start = Space.s1_5.dp, end = Space.s3.dp)
