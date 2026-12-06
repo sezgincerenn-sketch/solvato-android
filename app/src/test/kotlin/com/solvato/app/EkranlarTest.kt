@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -75,7 +76,7 @@ abstract class EkranTest {
     // MARK: Soru turu (iOS ScreenshotTests.quizSteps: aynı senaryo, aynı adımlar; ana sayfa yazılana dek tur doğrudan açılır)
 
     /** senaryolar.json'daki kayıtlar, an ve tohumla model; doğru tuş/şık test etiketi alır */
-    private fun scenario(name: String): AppModel {
+    private fun scenario(name: String, splash: Boolean = false): AppModel {
         val all = JSON.parse(javaClass.classLoader!!.getResource("senaryolar.json")!!.readText())
         val sc = all["senaryolar"]!![name]!!
         val env = mapOf(
@@ -83,7 +84,7 @@ abstract class EkranTest {
             TestScenario.nowKey to all["simdi"]!!.string!!,
             TestScenario.answersKey to "1",
         ) + (all["tohum"]?.int?.let { mapOf(TestScenario.seedKey to it.toString()) } ?: emptyMap())
-        return TestScenario.from(env)!!.makeModel().also { it.showSplash = false }
+        return TestScenario.from(env)!!.makeModel().also { it.showSplash = splash }
     }
 
     /** Cevap verilebilen tuş ya da şık: doğru olan "dogru-cevap" etiketli */
@@ -192,6 +193,107 @@ abstract class EkranTest {
     @Test fun pratikIpucu1() = scenarioShot("pratik-ipucu-1", ThemeMode.dark)
     @Test fun pratikIpucu1Acik() = scenarioShot("pratik-ipucu-1", ThemeMode.light)
     @Test fun pratikIpucu5() = scenarioShot("pratik-ipucu-5", ThemeMode.dark, nexts = 4)
+
+    // MARK: Açılış ve tanıtım (iOS testAcilis, testTanitim, testTanitimDevam)
+
+    /** Etiketi (yazı ya da TalkBack adı) bu sözle başlayan basılabilir öğe (iOS "label BEGINSWITH") */
+    private fun labeled(prefix: String) = hasClickAction() and SemanticsMatcher("“$prefix” ile başlar") { n ->
+        val texts = n.config.getOrElseNullable(SemanticsProperties.Text) { null }.orEmpty().map { it.text } +
+            n.config.getOrElseNullable(SemanticsProperties.ContentDescription) { null }.orEmpty()
+        texts.any { it.startsWith(prefix) }
+    }
+
+    /**
+     * Tanıtım: boş kayıt, tanıtım açık ("tanitim-1-merhaba"). Adımlar: "+1.4" bekle (deneme kendiliğinden geçer), "^"
+     * yukarı kaydır, "Do tuşu" klavyede o tuş, gerisi etiketi o sözle başlayan öğeye dokunuş.
+     */
+    private fun tourShot(name: String, mode: ThemeMode, taps: List<String>, settle: Int = 20) {
+        AudioOutput.disabled = true
+        val m = scenario("tanitim-1-merhaba")
+        val state = ModelState(m)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalModelState provides state) {
+                SolvatoTheme(mode) { TypeSizeLimit(AppTypeSize.app) { AppRoot() } }
+            }
+        }
+        fun frames(n: Int) = repeat(n) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
+        frames(20)
+        for (t in taps) {
+            when {
+                t.startsWith("+") -> frames((t.drop(1).toDouble() * 1000 / 16).toInt())
+                t == "^" -> {
+                    rule.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.2f) }
+                    frames(30)
+                }
+                t.startsWith("=") -> {
+                    rule.onNode(hasContentDescription(t.drop(1)) and hasClickAction()).performClick()
+                    frames(22)
+                }
+                t.endsWith(" tuşu") -> {
+                    rule.onAllNodes(hasContentDescription(t) and hasClickAction()).onFirst().performClick()
+                    frames(22)
+                }
+                else -> {
+                    rule.onAllNodes(labeled(t)).onFirst().performClick()
+                    frames(22)
+                }
+            }
+        }
+        frames(settle)
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
+    }
+
+    private val tries = listOf("Gizlilik politikasını okudum", "Başla", "Do tuşu", "+1.4", "Sol tuşu", "+1.4")
+    private val setup = tries + "Devam"
+
+    @Test fun tanitimGiris() = tourShot("tanitim-0-giris", ThemeMode.dark, emptyList())
+    @Test fun tanitimGirisAcik() = tourShot("tanitim-0-giris", ThemeMode.light, emptyList())
+    @Test fun tanitimOnay() = tourShot("tanitim-0-onay", ThemeMode.dark, listOf("Gizlilik politikasını okudum"))
+    @Test fun tanitimGizlilik() = tourShot("tanitim-0-gizlilik", ThemeMode.dark, listOf("=Gizlilik politikasını oku"))
+    @Test fun tanitimDeneme() = tourShot("tanitim-1-deneme", ThemeMode.dark, tries.take(2))
+    @Test fun tanitimYanlis() = tourShot("tanitim-1-yanlis", ThemeMode.dark, tries.take(2) + "Mi tuşu")
+    @Test fun tanitimDogru() = tourShot("tanitim-1-dogru", ThemeMode.dark, tries.take(3))
+    @Test fun tanitimDogruAcik() = tourShot("tanitim-1-dogru", ThemeMode.light, tries.take(3))
+    @Test fun tanitimSol() = tourShot("tanitim-2-sol", ThemeMode.dark, tries.take(4))
+    @Test fun tanitimOgretmen() = tourShot("tanitim-3-ogretmen", ThemeMode.dark, tries)
+    @Test fun tanitimAyarlar() = tourShot("tanitim-4-ayarlar", ThemeMode.dark, setup)
+    @Test fun tanitimAyarlarAcik() = tourShot("tanitim-4-ayarlar", ThemeMode.light, setup)
+    @Test fun tanitimAyarlarAlt() = tourShot("tanitim-4-ayarlar-alt", ThemeMode.dark, setup + "^")
+    @Test fun tanitimSaat() = tourShot("tanitim-4-saat", ThemeMode.dark, setup + listOf("^", "Hatırlatma saati"), settle = 40)
+    @Test fun tanitimGeri() = tourShot("tanitim-4-geri", ThemeMode.dark, setup + "Geri")
+    @Test fun tanitimHazir() = tourShot("tanitim-5-hazir", ThemeMode.dark, setup + listOf("^", "Günlük hatırlatma", "Devam"))
+    @Test fun tanitimHazirAcik() = tourShot("tanitim-5-hazir", ThemeMode.light, setup + listOf("^", "Günlük hatırlatma", "Devam"))
+
+    /** Açılış animasyonu: ortada (tuşlar, 0,9 sn) ve sonda (1,7 sn) */
+    private fun splashShot(mode: ThemeMode) {
+        AudioOutput.disabled = true
+        val m = scenario("acilis", splash = true)
+        val state = ModelState(m)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalModelState provides state) {
+                SolvatoTheme(mode) { TypeSizeLimit(AppTypeSize.app) { AppRoot() } }
+            }
+        }
+        fun until(ms: Long) {
+            while (rule.mainClock.currentTime < ms) {
+                rule.waitForIdle()
+                rule.mainClock.advanceTimeByFrame()
+            }
+        }
+        val start = rule.mainClock.currentTime
+        until(start + 900)
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/acilis-orta-${mode.rawValue}.png")
+        until(start + 1700)
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/acilis-${mode.rawValue}.png")
+    }
+
+    @Test fun acilis() = splashShot(ThemeMode.dark)
+    @Test fun acilisAcik() = splashShot(ThemeMode.light)
 
     @Test fun sonuc() = resultShot("sonuc", ThemeMode.dark)
     @Test fun sonucAcik() = resultShot("sonuc", ThemeMode.light)

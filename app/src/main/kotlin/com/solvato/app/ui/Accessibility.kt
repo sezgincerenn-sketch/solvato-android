@@ -19,3 +19,11 @@ class Announcer(private val view: View) {
 
 @Composable
 fun rememberAnnouncer(): Announcer = Announcer(LocalView.current)
+
+/** TalkBack (dokunarak keşfet) açık mı: açılış beklemeden geçer (erisilebilirlik-ipad.md) */
+@Composable
+fun screenReaderOn(): Boolean {
+    val view = LocalView.current
+    val am = view.context.getSystemService(AccessibilityManager::class.java) ?: return false
+    return am.isEnabled && am.isTouchExplorationEnabled
+}

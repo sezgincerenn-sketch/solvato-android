@@ -44,7 +44,12 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
   onayı, sekme kökünde Ana sayfa, Ana sayfada çıkış; açık pencere ve çıkış onayı kendi geri dinleyicisiyle önce kapanır.
 - `ModelState.kt`: model değişince ekranlar yeniden çizilir. **Modeli parametre alan her ekran `observedModel()`
   çağırır** (Compose aynı nesneyi alan parçayı atlar).
-- `screens/PlaceholderScreen.kt`: geçici; gerçek ekranlar A3–A5'te geldikçe kalkar.
+- `ui/` (A3): `Choice.kt` (`Segmented`, `ChoiceCard`), `SettingsRows.kt` (`ToggleRow`, `TimeRow` — saat Android'in
+  saat seçicisiyle, 24 saat — `SettingsDivider`), `Solfie`, `ScoreRing`, `Badges`, `Coachmark`, `Logo`, `GoalBar`.
+- `screens/`: `SplashScreen` (açılış animasyonu), `OnboardingScreen` (tanıtım; sistem geri bir önceki adıma),
+  `HomeScreen`, `QuizScreen`, `ResultScreen` (+ kutlama), `LegalScreen` (Gizlilik, Lisanslar).
+  `AnalyticsStore.kt`: kullanım verisi anahtarı (gönderim A5'te). `screens/PlaceholderScreen.kt`: geçici; kalan
+  ekranlar A4–A5'te geldikçe kalkar.
 
 Ekran görüntüleri: `./gradlew :app:testDebugUnitTest` (Robolectric + Roborazzi, `app/src/test/.../EkranlarTest.kt`)
 → `app/build/outputs/roborazzi/{telefon,tablet}/`. CI `main`e gönderimde `ekranlar` dalına koyar. Uygulamayı burada
@@ -69,13 +74,15 @@ harfe çevrilir).
 
 ## Aşamalar
 
-| #   | İş                                                                                                      | Durum |
-| --- | ------------------------------------------------------------------------------------------------------- | ----- |
-| A0  | Repo, Gradle, CI (testler, derleme, imzalı AAB, dahili test yüklemesi), ortak dosya eşitleme betiği     | bitti |
-| A1  | `core`: SolvatoCore'un Kotlin'e taşınması, bütün testleri ve altın tablolar                             | bitti |
-| A2  | Tasarım sistemi (token, yazı tipi, ortak parçalar), sekmeler ve gezinme, geri tuşu                      | bitti |
-| A3  | Karşılama, tanıtım, Ana sayfa, soru turları, tur sonucu, kutlamalar, ses ve titreşim                    |       |
-| A4  | Öğren, İlerleme, Profil, Ayarlar, oyunlar, Ritmi Tut, öğretmen kodu, paylaşım ve haftalık rapor         |       |
-| A5  | Hesap (Google) ve eşitleme, kullanım verisi, Bize yaz, hatırlatıcı, widget; sunucu ve panel değişikliği |       |
-| A6  | Tablet düzeni, TalkBack ve yazı boyutu denetimi, performans, iOS görüntüleriyle karşılaştırma           |       |
-| A7  | Play kaydı, görseller, veri güvenliği, kapalı test (12 kişi × 14 gün), yayın                            |       |
+| #   | İş                                                                                                      | Durum  |
+| --- | ------------------------------------------------------------------------------------------------------- | ------ |
+| A0  | Repo, Gradle, CI (testler, derleme, imzalı AAB, dahili test yüklemesi), ortak dosya eşitleme betiği     | bitti  |
+| A1  | `core`: SolvatoCore'un Kotlin'e taşınması, bütün testleri ve altın tablolar                             | bitti  |
+| A2  | Tasarım sistemi (token, yazı tipi, ortak parçalar), sekmeler ve gezinme, geri tuşu                      | bitti  |
+| A3  | Karşılama, tanıtım, Ana sayfa, soru turları, tur sonucu, kutlamalar, ses ve titreşim                    | bitti¹ |
+| A4  | Öğren, İlerleme, Profil, Ayarlar, oyunlar, Ritmi Tut, öğretmen kodu, paylaşım ve haftalık rapor         |        |
+| A5  | Hesap (Google) ve eşitleme, kullanım verisi, Bize yaz, hatırlatıcı, widget; sunucu ve panel değişikliği |        |
+| A6  | Tablet düzeni, TalkBack ve yazı boyutu denetimi, performans, iOS görüntüleriyle karşılaştırma           |        |
+| A7  | Play kaydı, görseller, veri güvenliği, kapalı test (12 kişi × 14 gün), yayın                            |        |
+
+¹ Karşılama ekranı (Misafir / Google) ve tanıtımdaki hatırlatma bildirimi hesapla ve hatırlatıcıyla birlikte A5'te.

@@ -43,6 +43,11 @@ import com.solvato.app.design.color
 import com.solvato.app.screens.PlaceholderScreen
 import com.solvato.app.screens.CelebrationView
 import com.solvato.app.screens.HomeScreen
+import com.solvato.app.screens.LegalPage
+import com.solvato.app.screens.LegalScreen
+import com.solvato.app.screens.OnboardingScreen
+import com.solvato.app.screens.SplashScreen
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.solvato.app.ui.CoachState
 import com.solvato.app.ui.CoachmarkView
 import com.solvato.app.ui.LocalCoach
@@ -98,8 +103,6 @@ fun AppRoot() {
     val showCoach = v == AppView.home && !model.showSplash && !model.showOnboarding && model.celebrate == null && !model.settings.coachDone
     SideEffect { coach.target = if (showCoach) CoachStep.home[coachIndex].target else null }
 
-    // Açılış ekranı A3'te gelir; o zamana kadar hemen kapanır
-    LaunchedEffect(Unit) { model.showSplash = false }
     // Ayarlar › Ses / Titreşim (G-07, G-08): kapalıysa hiçbir ses ya da titreşim yok
     SideEffect {
         if (Sound.enabled != model.settings.soundKeys) Sound.enabled = model.settings.soundKeys
@@ -123,7 +126,12 @@ fun AppRoot() {
 
     CompositionLocalProvider(LocalCoach provides coach) {
         Box(Modifier.fillMaxSize().background(ThemeColor.bg.color), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.fillMaxSize().widthIn(max = Metrics.appMaxWidth.dp)) {
+            // Açılış ya da tanıtım açıkken alttaki ekranlar TalkBack'te okunmaz
+            val covered = model.showSplash || model.showOnboarding
+            Box(
+                Modifier.fillMaxSize().widthIn(max = Metrics.appMaxWidth.dp)
+                    .then(if (covered) Modifier.clearAndSetSemantics { } else Modifier),
+            ) {
                 if (!v.isFullScreen) {
                     Pages(model, tablet)
                 } else {
@@ -146,6 +154,10 @@ fun AppRoot() {
                     },
                 )
             }
+            if (model.showOnboarding && !model.showSplash) {
+                OnboardingScreen(model) { model.finishOnboarding(it) }
+            }
+            if (model.showSplash) SplashScreen { model.showSplash = false }
         }
     }
 }
@@ -240,6 +252,8 @@ private fun Screen(model: AppModel, v: AppView) {
         }
         AppView.result -> TabletColumn { ResultScreen(model) }
         AppView.home -> TabletColumn { HomeScreen(model) }
+        AppView.privacy -> TabletColumn { LegalScreen(model, LegalPage.privacy) }
+        AppView.licenses -> TabletColumn { LegalScreen(model, LegalPage.licenses) }
         AppView.dashboard, AppView.chordquiz, AppView.duel -> PlaceholderScreen(model, v)
         else -> TabletColumn { PlaceholderScreen(model, v) }
     }
