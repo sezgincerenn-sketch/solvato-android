@@ -128,4 +128,24 @@ class TokensTest {
         assertEquals(Appearance.dark, ThemeMode.dark.resolve(Appearance.light))
         assertEquals(Appearance.light, ThemeMode.light.resolve(Appearance.dark))
     }
+
+    /**
+     * Ekranlarda elle yazılmış boşluk ya da köşe yok (iOS testNoRawSpacingInScreens karşılığı): Compose kodunda `16.dp`,
+     * `RoundedCornerShape(12` gibi sayılar yerine Space / Radius token'ı. Bilinçli istisnanın üstüne "ölçekten değil" yazılır.
+     */
+    @Test fun noRawSpacingInScreens() {
+        val raw = Regex("""(?<![\w.])[1-9][0-9]*(\.[0-9]+)?\.dp\b|RoundedCornerShape\([0-9]""")
+        val found = mutableListOf<String>()
+        for (dir in listOf("../app/src/main", "../widget/src/main")) {
+            java.io.File(dir).walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.forEach { f ->
+                val lines = f.readLines()
+                for ((i, l) in lines.withIndex()) {
+                    if (!raw.containsMatchIn(l)) continue
+                    if (i > 0 && lines[i - 1].contains("ölçekten değil")) continue
+                    found += "${f.path}:${i + 1}: ${l.trim()}"
+                }
+            }
+        }
+        assertEquals(emptyList(), found, "elle yazılmış boşluk ya da köşe")
+    }
 }
