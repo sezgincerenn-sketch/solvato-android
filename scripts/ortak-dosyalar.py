@@ -13,6 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE = "ios-native/SolvatoCore"
+# Yalnız Android'de olan dosyalar: müzik terimi yazı tipi (iOS'taki Times New Roman Android'de yok; android.md)
+YALNIZ_ANDROID = {"liberationserif_italic.ttf", "liberationserif_bolditalic.ttf"}
 
 # (iOS yolu, Android yolu); klasörse içindeki her dosya
 ESLEME = [
@@ -63,12 +65,12 @@ def main():
         else:
             h.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(k, h)
-    # iOS'ta silinmiş ama burada kalmış dosyalar (yalnız eşlenen klasörlerde)
+    # iOS'ta silinmiş ama burada kalmış dosyalar (yalnız eşlenen klasörlerde; yalnız Android'e ait dosyalar hariç)
     for kaynak, hedef in ESLEME + [(YAZI_TIPLERI, YAZI_HEDEF)]:
         d = ROOT / hedef
         if d.is_dir():
             for f in d.rglob("*"):
-                if f.is_file() and f not in beklenen:
+                if f.is_file() and f not in beklenen and f.name not in YALNIZ_ANDROID:
                     if a.kontrol:
                         sorun.append(f"iOS'ta silinmiş: {f.relative_to(ROOT)}")
                     else:
