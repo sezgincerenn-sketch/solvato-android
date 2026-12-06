@@ -672,8 +672,8 @@ private class QuizParts(
         ) {
             val score = q.optionScores?.get(opt)
             if (score != null) {
-                // ölçekten değil: notalı şıkkın en az boyu 100
                 Box(
+                    // ölçekten değil: notalı şıkkın en az boyu 100
                     Modifier.fillMaxWidth().heightIn(min = 100.dp)
                         .padding(vertical = Space.s2.dp, horizontal = Space.s1_5.dp),
                     contentAlignment = Alignment.Center,
@@ -687,9 +687,9 @@ private class QuizParts(
                     )
                 }
             } else {
-                // ölçekten değil: şıkkın en az boyu 64
                 Text(
                     opt,
+                    // ölçekten değil: şıkkın en az boyu 64
                     Modifier.fillMaxWidth().heightIn(min = 64.dp)
                         .padding(vertical = Space.s4.dp, horizontal = Space.s3_5.dp),
                     style = AppText.ui(FontSize.md, FontWeight.semibold),
@@ -873,6 +873,7 @@ private fun EarPulse(color: Color, modifier: Modifier) {
             scaleY = s
             alpha = a
         }.drawBehind {
+            // ölçekten değil: halka kalınlığı 2
             val w = 2.dp.toPx()
             drawCircle(color.copy(alpha = color.alpha * 0.45f), size.minDimension / 2 - w / 2, style = Stroke(w))
         },

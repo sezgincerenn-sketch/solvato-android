@@ -118,6 +118,7 @@ fun CoachmarkView(
             }
             drawPath(p, dim)
             if (target != null) {
+                // ölçekten değil: çerçeve 2 (web)
                 val sw = 2.dp.toPx()
                 drawRoundRect(
                     frame, Offset(hole.left - sw / 2, hole.top - sw / 2),

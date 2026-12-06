@@ -187,6 +187,7 @@ fun ResultScreen(model: AppModel) {
                 c.correct, c.total,
                 Modifier.padding(bottom = Space.s7.dp).drawBehind {
                     // web: inset −10 daire, radial-gradient(circle, violet .4 0%, saydam 65%); yarıçap en uzak köşe 80·√2
+                    // ölçekten değil: parıltı halkadan 10 taşar (web inset −10)
                     val r = size.width / 2 + 10.dp.toPx()
                     drawCircle(
                         Brush.radialGradient(listOf(ringGlow, Color.Transparent), center, (ResultMetrics.ringGlow * sqrt(2.0) * 0.65).dp.toPx()),
@@ -422,6 +423,7 @@ fun CelebrationView(data: Celebration, onClose: () -> Unit) {
                 .graphicsLayer {
                     scaleX = scale.value
                     scaleY = scale.value
+                    // ölçekten değil: 14 aşağıdan belirir (web celebratePop)
                     translationY = (1 - alpha.value) * 14.dp.toPx()
                     this.alpha = alpha.value
                 }
@@ -505,12 +507,14 @@ private fun Confetti() {
             // cubic-bezier(0.25, 0.6, 0.4, 1) yaklaşık: hızlı başlar, yavaşlar
             val e = 1 - (1 - k).toDouble().pow(2.2).toFloat()
             val x = p.left * size.width + p.dx.dp.toPx() * e
+            // ölçekten değil: ekranın 20 üstünden düşer (web confettiFall)
             val y = -20.dp.toPx() + (size.height * 1.05f + 20.dp.toPx()) * e
             val w = p.size.dp.toPx()
             val h = if (p.round) w else w * 1.6f
             translate(x, y) {
                 rotate(p.rot * e, pivot = Offset.Zero) {
                     if (p.round) drawOval(p.color, Offset(-w / 2, -h / 2), Size(w, h))
+                    // ölçekten değil: konfeti köşesi 2 (web)
                     else drawRoundRect(p.color, Offset(-w / 2, -h / 2), Size(w, h), CornerRadius(2.dp.toPx()))
                 }
             }

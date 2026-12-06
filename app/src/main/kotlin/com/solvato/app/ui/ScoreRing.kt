@@ -71,6 +71,7 @@ fun ScoreRing(
                         strokeWidth = sw
                         strokeCap = android.graphics.Paint.Cap.ROUND
                         this.color = ring.toArgb()
+                        // ölçekten değil: drop-shadow 8 → yarıçap 4 (web)
                         setShadowLayer(4.dp.toPx(), 0f, 0f, ring.toArgb())
                     }
                     cv.nativeCanvas.drawArc(cc.x - rr, cc.y - rr, cc.x + rr, cc.y + rr, -90f, 360f * shown, false, paint)
