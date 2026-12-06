@@ -25,9 +25,23 @@ class AnalyticsTest {
 
     private fun names(s: AnalyticsState) = s.queue.mapNotNull { it["name"]?.string }
 
+    /** Açılışta ünvan (1–15, Ranks ile) ve toplam XP gider (panel-unvan.md) */
+    @Test fun openCarriesRankAndXP() {
+        fun props(xp: Int) = AnalyticsState.eventJSON(AnalyticsEvent.Open("15", ThemeMode.dark, false, false, true, xp), "d", 1, 60, ctx)["props"]
+        assertEquals(1, props(0)?.get("rank")?.int)
+        assertEquals(0, props(0)?.get("xp")?.int)
+        assertEquals(5, props(1200)?.get("rank")?.int)
+        assertEquals(1200, props(1200)?.get("xp")?.int)
+        assertEquals(14, props(21_990)?.get("rank")?.int)
+        assertEquals(15, props(22_000)?.get("rank")?.int)
+        assertEquals(15, props(250_000)?.get("rank")?.int)
+        assertEquals(0, props(-5)?.get("xp")?.int, "eksi XP gönderilmez")
+        assertEquals(15, Ranks.all.size, "panel listesi (solvato-admin stats.ts RANKS) de 15")
+    }
+
     @Test fun everyEventHasOnlyListedFields() {
         val all: List<AnalyticsEvent> = listOf(
-            AnalyticsEvent.Open("15", ThemeMode.dark, true, false, true),
+            AnalyticsEvent.Open("15", ThemeMode.dark, true, false, true, 1200),
             AnalyticsEvent.OnboardingStepEvent(OnboardingStep.setup),
             AnalyticsEvent.OnboardingEndEvent(OnboardingEnd.skipped, 2, ClefChoice.bass, 20),
             AnalyticsEvent.RoundEnd(RoundKind.topic, "treble", 1, 10, 7, 31, listOf("treble:70")),
@@ -141,7 +155,7 @@ class AnalyticsTest {
         s.record(AnalyticsEvent.StudyTime(100), t0, "2026-11-18", ctx)
         s.record(AnalyticsEvent.StudyTime(50), t0.plusSeconds(3600), "2026-11-18", ctx)
         assertTrue(s.queue.isEmpty(), "gün bitmeden gönderilmez")
-        s.record(AnalyticsEvent.Open("15", ThemeMode.system, false, false, true), t0.plusSeconds(86400), "2026-11-19", ctx)
+        s.record(AnalyticsEvent.Open("15", ThemeMode.system, false, false, true, 0), t0.plusSeconds(86400), "2026-11-19", ctx)
         assertEquals(listOf("study_time", "open"), names(s))
         assertEquals(150, s.queue[0]["props"]?.get("seconds")?.int)
         assertEquals(AnalyticsState.minute(t0.plusSeconds(3600)), s.queue[0]["time"]?.double?.toLong(), "o günün zamanıyla")

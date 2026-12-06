@@ -66,8 +66,13 @@ enum class AccountAction { created, signin, signout, deleted;
 
 /** Gönderilen olaylar. Alanlar `props`'ta; başka hiçbir şey eklenmez. */
 sealed class AnalyticsEvent {
-    /** `os`: Android sürümü ("14"); `screenReader`: TalkBack açık */
-    data class Open(val os: String, val theme: ThemeMode, val largeText: Boolean, val screenReader: Boolean, val turkish: Boolean) : AnalyticsEvent()
+    /**
+     * `os`: Android sürümü ("14"); `screenReader`: TalkBack açık; `xp`: telefondaki toplam XP, ünvan (1–15) bundan Ranks
+     * ile hesaplanır (docs/ozellikler/panel-unvan.md)
+     */
+    data class Open(
+        val os: String, val theme: ThemeMode, val largeText: Boolean, val screenReader: Boolean, val turkish: Boolean, val xp: Int,
+    ) : AnalyticsEvent()
     data class OnboardingStepEvent(val step: OnboardingStep) : AnalyticsEvent()
     data class OnboardingEndEvent(val end: OnboardingEnd, val level: Int, val clef: ClefChoice, val goal: Int) : AnalyticsEvent()
     data class RoundEnd(
@@ -104,12 +109,16 @@ sealed class AnalyticsEvent {
             fun n(i: Int) = JSON.of(i)
             fun s(x: String) = JSON.of(x)
             return when (this) {
-                is Open -> OrderedMap(
-                    listOf(
-                        "ios" to s(os), "theme" to s(theme.rawValue), "largeText" to JSON.of(largeText),
-                        "voiceOver" to JSON.of(screenReader), "lang" to s(if (turkish) "tr" else "other"),
-                    ),
-                )
+                is Open -> {
+                    val x = maxOf(0, xp)
+                    OrderedMap(
+                        listOf(
+                            "ios" to s(os), "theme" to s(theme.rawValue), "largeText" to JSON.of(largeText),
+                            "voiceOver" to JSON.of(screenReader), "lang" to s(if (turkish) "tr" else "other"),
+                            "rank" to n(Ranks.from(x).rank), "xp" to n(x),
+                        ),
+                    )
+                }
                 is OnboardingStepEvent -> OrderedMap(listOf("step" to s(step.analyticsName)))
                 is OnboardingEndEvent -> OrderedMap(listOf("result" to s(end.rawValue), "level" to n(level), "clef" to s(clef.rawValue), "goal" to n(goal)))
                 is RoundEnd -> OrderedMap(
@@ -132,7 +141,7 @@ sealed class AnalyticsEvent {
     companion object {
         /** Olay adı → izin verilen alanlar (sunucu da yalnız bunları kabul eder: solvato-admin worker/src/analytics.ts) */
         val schema: Map<String, List<String>> = mapOf(
-            "open" to listOf("ios", "theme", "largeText", "voiceOver", "lang"),
+            "open" to listOf("ios", "theme", "largeText", "voiceOver", "lang", "rank", "xp"),
             "onboarding_step" to listOf("step"),
             "onboarding_end" to listOf("result", "level", "clef", "goal"),
             "round_end" to listOf("kind", "topic", "level", "questions", "correct", "seconds", "wrong"),
