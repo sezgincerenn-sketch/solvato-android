@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +38,7 @@ import com.solvato.app.design.LocalAppearance
 import com.solvato.app.design.TypeSizeLimit
 import com.solvato.app.design.color
 import com.solvato.app.screens.PlaceholderScreen
+import com.solvato.app.screens.QuizScreen
 import com.solvato.app.ui.BottomTabs
 import com.solvato.app.ui.LargeTitle
 import com.solvato.app.ui.NavBar
@@ -198,7 +200,14 @@ private fun Screen(model: AppModel, v: AppView) {
     observedModel() // değişince yeniden çizilsin (aynı model nesnesi parametre olarak atlanır)
     when (v) {
         AppView.study, AppView.lesson -> TabletColumn(width = Metrics.studyColumn) { PlaceholderScreen(model, v) }
-        AppView.dashboard, AppView.quiz, AppView.chordquiz, AppView.duel -> PlaceholderScreen(model, v)
+        // Her yeni tur (quizToken) ekranı sıfırdan kurar
+        AppView.quiz -> key(model.quizToken) {
+            QuizScreen(
+                model, model.sessionQuestions, noHints = model.game != null,
+                timerSeconds = if (model.settings.timer && model.game == null) AppModel.timerSeconds else null,
+            )
+        }
+        AppView.dashboard, AppView.chordquiz, AppView.duel -> PlaceholderScreen(model, v)
         else -> TabletColumn { PlaceholderScreen(model, v) }
     }
 }

@@ -1,12 +1,18 @@
 // Ekran görüntüleri (android.md "Ekran görüntüleri"): Robolectric + Roborazzi ile emülatörsüz, telefon ve tablet, koyu ve
 // açık. Model bellekte (MemoryStore), tanıtım bitmiş. Görüntüler app/build/outputs/roborazzi/<cihaz>/<ad>.png; CI `ekranlar` dalına koyar.
-// A2: sekmeler, alt ekran çubuğu, tur çıkış onayı. Ekranlar yazıldıkça iOS senaryo adlarıyla buraya eklenir.
+// A2: sekmeler, alt ekran çubuğu. A3: soru turu (senaryolar.json ile iOS'la aynı veri). Ekranlar yazıldıkça iOS senaryo adlarıyla buraya eklenir.
 package com.solvato.app
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.solvato.app.design.AppTypeSize
 import com.solvato.app.design.SolvatoTheme
@@ -14,6 +20,8 @@ import com.solvato.app.design.TypeSizeLimit
 import com.solvato.core.AppModel
 import com.solvato.core.AppView
 import com.solvato.core.FilterCategory
+import com.solvato.core.JSON
+import com.solvato.core.TestScenario
 import com.solvato.core.MemoryStore
 import com.solvato.core.Persistence
 import com.solvato.core.ThemeMode
@@ -59,10 +67,73 @@ abstract class EkranTest {
     /** Gezinme çizimden sonra: ekran modelin değişikliğini izliyor mu */
     @Test fun ayarlar() = shot("ayarlar", ThemeMode.dark, after = { go(AppView.profile); go(AppView.settings) })
     @Test fun ayarlarAcik() = shot("ayarlar", ThemeMode.light) { go(AppView.profile); go(AppView.settings) }
-    @Test fun turCikis() = shot("tur-cikis", ThemeMode.dark, after = { exitRound() }) {
-        startQuiz(FilterCategory.all)
-        roundHasAnswers = true
+
+    // MARK: Soru turu (iOS ScreenshotTests.quizSteps: aynı senaryo, aynı adımlar; ana sayfa yazılana dek tur doğrudan açılır)
+
+    /** senaryolar.json'daki kayıtlar, an ve tohumla model; doğru tuş/şık test etiketi alır */
+    private fun scenario(name: String): AppModel {
+        val all = JSON.parse(javaClass.classLoader!!.getResource("senaryolar.json")!!.readText())
+        val sc = all["senaryolar"]!![name]!!
+        val env = mapOf(
+            TestScenario.storeKey to sc["store"]!!.serialized,
+            TestScenario.nowKey to all["simdi"]!!.string!!,
+            TestScenario.answersKey to "1",
+        ) + (all["tohum"]?.int?.let { mapOf(TestScenario.seedKey to it.toString()) } ?: emptyMap())
+        return TestScenario.from(env)!!.makeModel().also { it.showSplash = false }
     }
+
+    /** Cevap verilebilen tuş ya da şık: doğru olan "dogru-cevap" etiketli */
+    private fun answer(correct: Boolean): SemanticsMatcher {
+        val tag = hasTestTag("dogru-cevap")
+        val other = !hasContentDescription("Turdan çık") and !hasContentDescription("İpucu") and !hasContentDescription("Dinle")
+        return hasClickAction() and other and (if (correct) tag else !tag)
+    }
+
+    /** Turu açar, adımı yapar (ipucu / yanlis / dogru / cikis), 0,5 sn sonra görüntüyü kaydeder */
+    private fun quizShot(name: String, topic: FilterCategory, action: String, mode: ThemeMode) {
+        AudioOutput.disabled = true
+        val m = scenario(name)
+        m.startQuiz(topic)
+        val state = ModelState(m)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalModelState provides state) {
+                SolvatoTheme(mode) { TypeSizeLimit(AppTypeSize.app) { AppRoot() } }
+            }
+        }
+        rule.mainClock.advanceTimeBy(1200)
+        when (action) {
+            "ipucu" -> rule.onNode(hasContentDescription("İpucu")).performClick()
+            "yanlis" -> rule.onAllNodes(answer(false)).onFirst().performClick()
+            "dogru" -> rule.onNode(answer(true)).performClick()
+            "cikis" -> {
+                rule.onAllNodes(answer(false)).onFirst().performClick()
+                repeat(8) { rule.mainClock.advanceTimeByFrame() }
+                rule.onNode(hasContentDescription("Turdan çık") and hasClickAction()).performClick()
+            }
+        }
+        // Dokunuş bir sonraki karede işlenir; 0,5 sn kare kare ilerlenir (iOS: 0,5 sn bekleme)
+        repeat(32) {
+            rule.waitForIdle() // durum değişikliği (Snapshot) bildirilsin; saat elle ilerliyor
+            rule.mainClock.advanceTimeByFrame()
+        }
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
+    }
+
+    @Test fun soruNota() = quizShot("soru-nota", FilterCategory.treble, "", ThemeMode.dark)
+    @Test fun soruNotaAcik() = quizShot("soru-nota", FilterCategory.treble, "", ThemeMode.light)
+    @Test fun soruNotaIpucu() = quizShot("soru-nota-ipucu", FilterCategory.treble, "ipucu", ThemeMode.dark)
+    @Test fun soruNotaYanlis() = quizShot("soru-nota-yanlis", FilterCategory.treble, "yanlis", ThemeMode.dark)
+    @Test fun soruNotaYanlisAcik() = quizShot("soru-nota-yanlis", FilterCategory.treble, "yanlis", ThemeMode.light)
+    @Test fun soruNotaDogru() = quizShot("soru-nota-dogru", FilterCategory.treble, "dogru", ThemeMode.dark)
+    @Test fun soruNotaSiklar() = quizShot("soru-nota-siklar", FilterCategory.bass, "", ThemeMode.dark)
+    @Test fun soruDiyez() = quizShot("soru-diyez", FilterCategory.accidentals, "", ThemeMode.dark)
+    @Test fun soruRitim() = quizShot("soru-ritim", FilterCategory.rhythm, "", ThemeMode.dark)
+    @Test fun soruTerim() = quizShot("soru-terim", FilterCategory.terms, "", ThemeMode.dark)
+    @Test fun soruYazim() = quizShot("soru-yazim", FilterCategory.writing, "", ThemeMode.dark)
+    @Test fun soruKulak() = quizShot("soru-kulak", FilterCategory.ear, "", ThemeMode.dark)
+    @Test fun soruSure() = quizShot("soru-sure", FilterCategory.treble, "", ThemeMode.dark)
+    @Test fun soruCikis() = quizShot("soru-cikis", FilterCategory.treble, "cikis", ThemeMode.dark)
 }
 
 @Config(qualifiers = "w393dp-h852dp-xxhdpi")
