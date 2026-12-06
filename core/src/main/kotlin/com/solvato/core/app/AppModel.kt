@@ -61,6 +61,16 @@ class AppModel(
             notifyChanged()
         }
 
+    /**
+     * Ayarların bir alanını değiştirir ve kaydeder (Swift'teki `m.settings.x = …` karşılığı). Kotlin'de `settings.x = …`
+     * nesneyi yerinde değiştirir, kayıt ve olay çalışmaz: ekranlar ayarı hep bununla değiştirir.
+     */
+    fun editSettings(change: (Settings) -> Unit) {
+        val s = settings.copy()
+        change(s)
+        if (s != settings) settings = s
+    }
+
     var themeMode: ThemeMode = persistence.loadTheme()
         set(value) {
             field = value
