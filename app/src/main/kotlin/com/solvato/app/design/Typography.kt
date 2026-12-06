@@ -1,6 +1,6 @@
-// Yazı tipleri (iOS Design/Typography.swift): arayüz Outfit, sayılar ve kodlar JetBrains Mono, müzik terimleri serif
-// italik. Boyutlar web'deki px ile aynı (Compose'da sp). Yazı boyutu: `ui` / `mono` / `term` telefonun yazı boyutu ayarıyla
-// büyür ya da küçülür; sınır `AppTypeSize` (uygulama en çok 1,35×, tur ekranları 1,235×; iOS xxxLarge / xxLarge).
+// Yazı tipleri (iOS Design/Typography.swift): arayüz Outfit, sayılar ve kodlar JetBrains Mono, müzik terimleri
+// Liberation Serif italik. Boyutlar web'deki px ile aynı (Compose'da sp). `ui` / `mono` / `term` telefonun yazı boyutu
+// ayarıyla büyür ya da küçülür; sınır `AppTypeSize` (uygulama en çok 1,35×, tur ekranları 1,235×; iOS xxxLarge / xxLarge).
 // Klavye, halka, rozet, porte gibi büyümemesi gereken yerler `…Fixed` kullanır.
 package com.solvato.app.design
 
@@ -37,8 +37,14 @@ object Fonts {
         Font(R.font.jetbrainsmono_700bold, ComposeWeight.W700),
         Font(R.font.jetbrainsmono_800extrabold, ComposeWeight.W800),
     )
-    /** Müzik terimi: Android'in serif yazı tipi (Noto Serif) italik; iOS'ta Times New Roman italik */
-    val serif = FontFamily.Serif
+    /**
+     * Müzik terimi: Liberation Serif italik. iOS'taki Times New Roman Android'de yok; Liberation Serif onun açık
+     * lisanslı, aynı ölçülü karşılığı (lisansı hukuk-android.json). Kalın (≥600) kalın italik.
+     */
+    val serif = FontFamily(
+        Font(R.font.liberationserif_italic, ComposeWeight.W400, FontStyle.Italic),
+        Font(R.font.liberationserif_bolditalic, ComposeWeight.W700, FontStyle.Italic),
+    )
 }
 
 val FontWeight.compose: ComposeWeight get() = ComposeWeight(rawValue)

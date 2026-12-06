@@ -32,7 +32,8 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
 `com.solvato.app`, iOS `Solvato` klasörünün karşılığı:
 
 - `design/`: `Theme.kt` (token → Compose rengi, tema seçimi, CSS açılı gradyan, gölge), `Typography.kt` (Outfit,
-  JetBrains Mono, serif italik; `AppText.ui/mono/term` yazı boyutu ayarıyla büyür, `…Fixed` büyümez; sınır
+  JetBrains Mono, müzik terimleri Liberation Serif italik — iOS'taki Times New Roman Android'de yok, lisansı
+  `core/src/main/resources/hukuk-android.json`, Lisanslar sayfasında ortak listenin sonunda; `AppText.ui/mono/term` yazı boyutu ayarıyla büyür, `…Fixed` büyümez; sınır
   `AppTypeSize`: uygulama 1,35×, turlar 1,235×).
 - `ui/`: ortak parçalar, iOS `UI/` adlarıyla: `AppButton`, `AppCard`, `Icon`/`SvgShape`, `Avatar`, `BackButton`,
   `ToastView`, `PlayChip`, `TopicLink`, `ExitConfirm`, `RoundCloseButton`, `PercentRing`, `Stars`, `TabletColumn`;

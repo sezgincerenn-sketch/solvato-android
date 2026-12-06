@@ -78,7 +78,7 @@ class TeacherLegalTest {
             listOf("Özet", "Cihazında tutulan bilgiler", "Hesap", "Kullanım verisi", "Bize yaz", "İzinler", "Paylaşım", "Çocuklar", "KVKK", "Değişiklikler"),
             Legal.privacy.map { it.title },
         )
-        assertEquals(listOf("Bravura", "Outfit", "JetBrains Mono"), Legal.licenses.map { it.name })
+        assertEquals(listOf("Bravura", "Outfit", "JetBrains Mono", "Liberation Serif"), Legal.licenses.map { it.name })
         assertTrue(Legal.licenses.all { (it.text ?: "").length > 500 })
     }
 }
