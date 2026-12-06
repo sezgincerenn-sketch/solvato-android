@@ -14,7 +14,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CORE = "ios-native/SolvatoCore"
 # Yalnız Android'de olan dosyalar: müzik terimi yazı tipi (iOS'taki Times New Roman Android'de yok; android.md)
-YALNIZ_ANDROID = {"liberationserif_italic.ttf", "liberationserif_bolditalic.ttf"}
+YALNIZ_ANDROID = {
+    "liberationserif_regular.ttf", "liberationserif_bold.ttf", "liberationserif_italic.ttf", "liberationserif_bolditalic.ttf",
+}
 
 # (iOS yolu, Android yolu); klasörse içindeki her dosya
 ESLEME = [

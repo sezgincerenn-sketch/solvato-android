@@ -39,9 +39,12 @@ object Fonts {
     )
     /**
      * Müzik terimi: Liberation Serif italik. iOS'taki Times New Roman Android'de yok; Liberation Serif onun açık
-     * lisanslı, aynı ölçülü karşılığı (lisansı hukuk-android.json). Kalın (≥600) kalın italik.
+     * lisanslı, aynı ölçülü karşılığı (lisansı hukuk-android.json). Porte çizimindeki dik tempo yazısı için dik
+     * kesimler de var.
      */
     val serif = FontFamily(
+        Font(R.font.liberationserif_regular, ComposeWeight.W400, FontStyle.Normal),
+        Font(R.font.liberationserif_bold, ComposeWeight.W700, FontStyle.Normal),
         Font(R.font.liberationserif_italic, ComposeWeight.W400, FontStyle.Italic),
         Font(R.font.liberationserif_bolditalic, ComposeWeight.W700, FontStyle.Italic),
     )

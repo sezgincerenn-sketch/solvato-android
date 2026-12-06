@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         val state = (application as SolvatoApplication).state
+        Haptics.attach(this)
         setContent {
             CompositionLocalProvider(LocalModelState provides state) {
                 val model = observedModel()
@@ -30,5 +31,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Arka planda ses çıkışı durur (pil); bir sonraki seste yeniden başlar */
+    override fun onStop() {
+        super.onStop()
+        AudioOutput.pause()
     }
 }

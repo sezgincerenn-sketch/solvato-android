@@ -38,6 +38,7 @@ abstract class EkranTest {
 
     /** Modeli hazırla, temayla çiz, görüntüyü kaydet */
     protected fun shot(name: String, mode: ThemeMode, after: AppModel.() -> Unit = {}, setup: AppModel.() -> Unit = {}) {
+        AudioOutput.disabled = true
         val m = model()
         m.setup()
         val state = ModelState(m)

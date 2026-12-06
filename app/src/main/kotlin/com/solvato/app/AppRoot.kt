@@ -51,6 +51,7 @@ import com.solvato.core.Appearance
 import com.solvato.core.Lessons
 import com.solvato.core.Metrics
 import com.solvato.core.TeacherSection
+import com.solvato.core.Sounds
 import com.solvato.core.ThemeColor
 
 @Composable
@@ -81,6 +82,20 @@ fun AppRoot() {
     }
     // Açılış ekranı A3'te gelir; o zamana kadar hemen kapanır
     LaunchedEffect(Unit) { model.showSplash = false }
+    // Ayarlar › Ses / Titreşim (G-07, G-08): kapalıysa hiçbir ses ya da titreşim yok
+    SideEffect {
+        if (Sound.enabled != model.settings.soundKeys) Sound.enabled = model.settings.soundKeys
+        Haptics.enabled = model.settings.haptics
+    }
+    // Tur bitti: kutlama yoksa üç notalık melodi (kutlamanın kendi sesi kutlama ekranında)
+    val rounds = model.roundsCompleted
+    val seen = androidx.compose.runtime.remember { intArrayOf(rounds) }
+    LaunchedEffect(rounds) {
+        if (rounds != seen[0]) {
+            seen[0] = rounds
+            if (model.celebrate == null) Sound.play(Sounds.sessionDone)
+        }
+    }
 
     // Sistem geri: Ana sayfada (kutlama yokken) dinleyici kapalı, sistem uygulamadan çıkar
     val handlesBack = !(v == AppView.home && model.celebrate == null) && !model.showSplash
