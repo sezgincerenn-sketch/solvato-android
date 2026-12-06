@@ -244,6 +244,36 @@ class AppModel(
         notifyChanged()
     }
 
+    /**
+     * Android sistem geri tuşu ya da hareketi (android.md "Geri tuşu"). Açık alt sayfa, pencere, çıkış onayı ve tanıtım
+     * geri tuşunu kendileri karşılar (iç içe geri dinleyicileri); bu kural geri kalanı için. false dönerse uygulama kapanır.
+     * Turda (soru, akor, Ritmi Tut, düello) çıkış onayı ya da cevap yoksa sormadan geri; Ana sayfa dışındaki sekme
+     * kökünde Ana sayfa; Ana sayfada çıkış; alt ekranlarda bir önceki ekran. Kutlama açıksa kapanır.
+     */
+    fun systemBack(): Boolean {
+        if (showSplash) return false
+        if (celebrate != null) {
+            celebrate = null
+            return true
+        }
+        val v = nav.current
+        return when {
+            v.confirmsExit -> {
+                exitRound()
+                true
+            }
+            v == AppView.home -> false
+            v.isTab -> {
+                go(AppView.home)
+                true
+            }
+            else -> {
+                back()
+                true
+            }
+        }
+    }
+
     /** Açık sekmeye alt menüden tekrar dokunuldu: her istekte artar, o sekmenin sayfası en üste kayar */
     var scrollTopRequest = 0
         private set

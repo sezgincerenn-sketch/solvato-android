@@ -1,18 +1,34 @@
-// Uygulamanın tek etkinliği: kenardan kenara Compose içeriğini açar. Ekranlar A2–A4 aşamalarında buraya bağlanır.
+// Uygulamanın tek etkinliği: kenardan kenara (durum ve gezinme çubuğu arkasına) çizer, tema tercihini (Sistem / Koyu /
+// Açık, `pianote_theme_v1`) ve yazı boyutu sınırını (AppTypeSize.app) uygular, kök görünümü (AppRoot) açar.
 package com.solvato.app
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.CompositionLocalProvider
+import com.solvato.app.design.AppTypeSize
+import com.solvato.app.design.SolvatoTheme
+import com.solvato.app.design.TypeSizeLimit
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // Çubuklar saydam; simgelerin açık/koyu hali temaya göre AppRoot'ta
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
-        setContent { Box(Modifier.fillMaxSize()) }
+        val state = (application as SolvatoApplication).state
+        setContent {
+            CompositionLocalProvider(LocalModelState provides state) {
+                val model = observedModel()
+                SolvatoTheme(model.themeMode) {
+                    TypeSizeLimit(AppTypeSize.app) { AppRoot() }
+                }
+            }
+        }
     }
 }

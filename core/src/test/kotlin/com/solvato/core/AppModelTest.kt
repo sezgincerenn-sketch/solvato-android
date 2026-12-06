@@ -293,4 +293,36 @@ class AppModelTest {
         g.pick(0, "yanlış")
         assertTrue(g.hasAnswers)
     }
+
+    /** Android sistem geri tuşu (android.md "Geri tuşu") */
+    @Test fun systemBack() {
+        val m = model()
+        m.showSplash = false
+        assertFalse(m.systemBack(), "Ana sayfada uygulama kapanır")
+
+        m.go(AppView.profile)
+        m.go(AppView.settings)
+        assertTrue(m.systemBack())
+        assertEquals(AppView.profile, m.nav.current, "alt ekran → bir önceki ekran")
+        assertTrue(m.systemBack())
+        assertEquals(AppView.home, m.nav.current, "sekme kökü → Ana sayfa")
+
+        m.startQuiz(FilterCategory.all)
+        assertTrue(m.systemBack())
+        assertEquals(AppView.home, m.nav.current, "cevapsız tur → sormadan geri")
+
+        m.startQuiz(FilterCategory.all)
+        m.roundHasAnswers = true
+        val before = m.exitRequest
+        assertTrue(m.systemBack())
+        assertEquals(AppView.quiz, m.nav.current, "cevaplı tur → yerinde, onay istenir")
+        assertEquals(before + 1, m.exitRequest)
+
+        m.celebrate = Celebration(goalDone = true)
+        assertTrue(m.systemBack())
+        assertNull(m.celebrate, "kutlama kapanır")
+
+        m.showSplash = true
+        assertFalse(m.systemBack(), "açılışta uygulama kapanır")
+    }
 }

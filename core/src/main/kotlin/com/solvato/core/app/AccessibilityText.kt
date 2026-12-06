@@ -46,6 +46,9 @@ object AccessibilityText {
     /** Ana sayfadaki seri hapının ipucu (dokununca seri balonu açılır) */
     const val streakHint = "Seri hakkında bilgi"
 
+    /** Konu kartındaki yüzde halkası (iOS UI/PercentRing) */
+    fun percentRing(percent: Int?): String = if (percent == null) "Henüz çözülmedi" else "Yüzde $percent doğru"
+
     /** Yıldızlar: "3 yıldızdan 2" */
     fun stars(value: Int, total: Int = 3): String = "$total yıldızdan $value"
 

@@ -53,6 +53,10 @@ npx prettier --write README.md               # dokümanları biçimle
   `core` `AccessibilityText.kt` (iOS VoiceOver metinleriyle aynı).
 - Ayarlar ekranlardan **`model.editSettings { it.x = … }`** ile değiştirilir (Swift'teki `m.settings.x = …`).
   `model.settings.x = …` nesneyi yerinde değiştirir: kayıt, eşitleme bildirimi ve olay çalışmaz.
+- Modeli parametre alan her Compose ekranı başta **`observedModel()`** çağırır; yoksa model değişince ekran
+  yeniden çizilmez (Compose aynı nesneyi alan parçayı atlar).
+- Ölçü `Space`/`Radius`/`Touch` token'larından (`Space.s4.dp`); kenar çizgisi `Hairline`. Çizim ölçüsü olan sayının bir
+  üst satırına `// ölçekten değil: …` yazılır (`TokensTest.noRawSpacingInScreens`).
 - **Tekrar yok**: ortak arayüz parçaları `app/.../ui/` altında, iOS'taki adlarıyla (`ExitConfirm`, `PlayChip`…).
 - Dosyanın başına bir-iki satır Türkçe açıklama yaz: ne yapar, iOS'taki karşılığı.
 - **Bağımlılık:** yalnız Kotlin standart kitaplığı, Android platformu ve AndroidX/Jetpack (Compose, Glance, Credential

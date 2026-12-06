@@ -20,12 +20,34 @@ ile `com.solvato:core` olarak kullanır. Paket adı `com.solvato.app`, en düş�
 
 iOS `SolvatoCore`'un dosya dosya karşılığı, tek paket `com.solvato.core`: `logic/` (soru bankası, tur seçimi, ilerleme,
 kodlar, eşitleme, kalıcılık), `app/` (ekranların içerikleri ve metinleri, `AppModel`), `notation/` (nota, porte, piyano
-çizim verisi), `audio/` (ses sentezi). Testler iOS'takilerin karşılığı (237 test) ve altın tablolarla React'ın sonucunu
+çizim verisi), `audio/` (ses sentezi). Testler iOS'takilerin karşılığı (238 test) ve altın tablolarla React'ın sonucunu
 karşılaştırır.
 
 Swift'ten farklar: değer türleri (`struct`) değiştirilebilir sınıf + açık `copy()`; Swift `Date` yerine `Instant`;
 yuvarlama Swift/JS kurallarıyla (`swiftRound`, `jsRound`). **Ayarlar ekranlardan hep `model.editSettings { … }` ile
 değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt ve olay çalışmaz.
+
+### Uygulama (`app`)
+
+`com.solvato.app`, iOS `Solvato` klasörünün karşılığı:
+
+- `design/`: `Theme.kt` (token → Compose rengi, tema seçimi, CSS açılı gradyan, gölge), `Typography.kt` (Outfit,
+  JetBrains Mono, serif italik; `AppText.ui/mono/term` yazı boyutu ayarıyla büyür, `…Fixed` büyümez; sınır
+  `AppTypeSize`: uygulama 1,35×, turlar 1,235×).
+- `ui/`: ortak parçalar, iOS `UI/` adlarıyla: `AppButton`, `AppCard`, `Icon`/`SvgShape`, `Avatar`, `BackButton`,
+  `ToastView`, `PlayChip`, `TopicLink`, `ExitConfirm`, `RoundCloseButton`, `PercentRing`, `Stars`, `TabletColumn`;
+  `Tabs.kt` (telefonda alt sekme çubuğu, tablette üstte kapsül), `TopBar.kt` (sekme kökünde büyük başlık, alt ekranda
+  "‹ Profil" geri düğmeli çubuk), `Press.kt` (basılıyken soluklaşma, dalga efekti yok).
+- `AppRoot.kt`: sekmeler, alt ekranlar (sağdan kayarak), tam ekran turlar, ekran yönü (telefonda yalnız soru ve akor
+  turu yan döner), sistem çubuğu simgeleri. **Geri tuşu** `AppModel.systemBack()` (çekirdekte testli): turda çıkış
+  onayı, sekme kökünde Ana sayfa, Ana sayfada çıkış; açık pencere ve çıkış onayı kendi geri dinleyicisiyle önce kapanır.
+- `ModelState.kt`: model değişince ekranlar yeniden çizilir. **Modeli parametre alan her ekran `observedModel()`
+  çağırır** (Compose aynı nesneyi alan parçayı atlar).
+- `screens/PlaceholderScreen.kt`: geçici; gerçek ekranlar A3–A5'te geldikçe kalkar.
+
+Ekran görüntüleri: `./gradlew :app:testDebugUnitTest` (Robolectric + Roborazzi, `app/src/test/.../EkranlarTest.kt`)
+→ `app/build/outputs/roborazzi/{telefon,tablet}/`. CI `main`e gönderimde `ekranlar` dalına koyar. Uygulamayı burada
+derlemek için Android SDK `/opt/android-sdk` (ortamın kurulum betiği kurar, `local.properties` yazar).
 
 ### Ortak veri dosyaları
 
@@ -50,7 +72,7 @@ harfe çevrilir).
 | --- | ------------------------------------------------------------------------------------------------------- | ----- |
 | A0  | Repo, Gradle, CI (testler, derleme, imzalı AAB, dahili test yüklemesi), ortak dosya eşitleme betiği     | bitti |
 | A1  | `core`: SolvatoCore'un Kotlin'e taşınması, bütün testleri ve altın tablolar                             | bitti |
-| A2  | Tasarım sistemi (token, yazı tipi, ortak parçalar), sekmeler ve gezinme, geri tuşu                      |       |
+| A2  | Tasarım sistemi (token, yazı tipi, ortak parçalar), sekmeler ve gezinme, geri tuşu                      | bitti |
 | A3  | Karşılama, tanıtım, Ana sayfa, soru turları, tur sonucu, kutlamalar, ses ve titreşim                    |       |
 | A4  | Öğren, İlerleme, Profil, Ayarlar, oyunlar, Ritmi Tut, öğretmen kodu, paylaşım ve haftalık rapor         |       |
 | A5  | Hesap (Google) ve eşitleme, kullanım verisi, Bize yaz, hatırlatıcı, widget; sunucu ve panel değişikliği |       |

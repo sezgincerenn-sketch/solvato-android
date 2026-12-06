@@ -135,4 +135,10 @@ object Touch {
 object Metrics {
     /** Tablette okunur içerik genişliği (web: ui/TabletColumn varsayılanı) */
     const val tabletColumn: Double = 680.0
+    /** Öğren ve ders ekranlarının tablet genişliği (iOS AppRoot TabletColumn 820) */
+    const val studyColumn: Double = 820.0
+    /** Pencere kartının en geniş hali (çıkış onayı; iOS UI/Shell ExitConfirm) */
+    const val dialogWidth: Double = 320.0
+    /** Tablette uygulamanın en geniş hali, içerik ortada (iOS AppRoot, G-03) */
+    const val appMaxWidth: Double = 1100.0
 }

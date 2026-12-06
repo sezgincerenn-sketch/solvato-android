@@ -1,0 +1,189 @@
+// Uygulamanın kök görünümü (iOS AppRoot.swift). Sekme kökleri (Ana sayfa, İlerleme, Öğren, Profil) altta sekme çubuğuyla
+// (tablette üstte kapsül); alt ekranlar sekmelerin üstünde, üst çubuklu ve çubuksuz (gezinme.md), sağdan kayarak açılır.
+// Turlar (soru, akor, Ritmi Tut) ve tur sonucu tam ekran katman. Yol AppModel.nav'dan gelir.
+// Sistem geri tuşu ve hareketi (android.md "Geri tuşu"): AppModel.systemBack; açık pencere, çıkış onayı ve tanıtım kendi
+// geri dinleyicileriyle önce karşılar. Ana sayfada dinleyici kapalıdır: Android 13+ geri önizlemesi uygulamadan çıkışı
+// gösterir. Telefonda yalnız soru ve akor turu yan döner (G-02); tablet her yönde. Tablette içerik en çok 1100 dp.
+package com.solvato.app
+
+import android.app.Activity
+import android.content.pm.ActivityInfo
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import com.solvato.app.design.AppTypeSize
+import com.solvato.app.design.LocalAppearance
+import com.solvato.app.design.TypeSizeLimit
+import com.solvato.app.design.color
+import com.solvato.app.screens.PlaceholderScreen
+import com.solvato.app.ui.BottomTabs
+import com.solvato.app.ui.LargeTitle
+import com.solvato.app.ui.NavBar
+import com.solvato.app.ui.NavTab
+import com.solvato.app.ui.TabMetrics
+import com.solvato.app.ui.TabletColumn
+import com.solvato.app.ui.TopTabs
+import com.solvato.app.ui.isTablet
+import com.solvato.core.AppModel
+import com.solvato.core.AppView
+import com.solvato.core.Appearance
+import com.solvato.core.Lessons
+import com.solvato.core.Metrics
+import com.solvato.core.TeacherSection
+import com.solvato.core.ThemeColor
+
+@Composable
+fun AppRoot() {
+    val model = observedModel()
+    val v = model.nav.current
+    val activity = LocalContext.current as? Activity
+    val tablet = isTablet()
+    val light = LocalAppearance.current == Appearance.light
+    val view = LocalView.current
+
+    // Durum ve gezinme çubuğu simgeleri temaya göre (kenardan kenara)
+    SideEffect {
+        activity?.window?.let { w ->
+            WindowCompat.getInsetsController(w, view).apply {
+                isAppearanceLightStatusBars = light
+                isAppearanceLightNavigationBars = light
+            }
+        }
+    }
+    // Ekran yönü: telefonda yalnız soru ve akor turu yan döner
+    SideEffect {
+        activity?.requestedOrientation = when {
+            tablet -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            v.allowsLandscape -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+    }
+    // Açılış ekranı A3'te gelir; o zamana kadar hemen kapanır
+    LaunchedEffect(Unit) { model.showSplash = false }
+
+    // Sistem geri: Ana sayfada (kutlama yokken) dinleyici kapalı, sistem uygulamadan çıkar
+    val handlesBack = !(v == AppView.home && model.celebrate == null) && !model.showSplash
+    BackHandler(enabled = handlesBack) {
+        if (!model.systemBack()) activity?.finish()
+    }
+
+    Box(Modifier.fillMaxSize().background(ThemeColor.bg.color), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().widthIn(max = Metrics.appMaxWidth.dp)) {
+            if (!v.isFullScreen) {
+                Pages(model, tablet)
+            } else {
+                // Tur ve tur sonucu: sekmelerin üstünde tam ekran
+                Box(Modifier.fillMaxSize().background(ThemeColor.bg.color)) {
+                    if (v.confirmsExit) TypeSizeLimit(AppTypeSize.round) { Screen(model, v) } else Screen(model, v)
+                }
+            }
+        }
+    }
+}
+
+/** Sekme kökü ve sekme çubuğu */
+@Composable
+private fun TabsLayer(model: AppModel, v: AppView, tablet: Boolean) {
+    observedModel() // değişince yeniden çizilsin (aynı model nesnesi parametre olarak atlanır)
+    val active = NavTab.from(v.rawValue) ?: NavTab.home
+    val select: (NavTab) -> Unit = { t -> model.selectTab(AppView.from(t.rawValue) ?: AppView.home) }
+    if (tablet) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = TabMetrics.capsuleSpace.dp)) { TabRoot(model, v) }
+            TopTabs(active, select)
+        }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).statusBarsPadding()) { TabRoot(model, v) }
+            BottomTabs(active, select)
+        }
+    }
+}
+
+/** Sekmenin kök ekranı: İlerleme, Öğren, Profil büyük başlıklı; Ana sayfa başlıksız (kendi üst satırı var) */
+@Composable
+private fun TabRoot(model: AppModel, v: AppView) {
+    observedModel() // değişince yeniden çizilsin (aynı model nesnesi parametre olarak atlanır)
+    Column(Modifier.fillMaxSize()) {
+        if (v != AppView.home) LargeTitle(v.title)
+        Box(Modifier.weight(1f)) { Screen(model, v) }
+    }
+}
+
+/**
+ * Sekme kökleri ve alt ekranlar: alt ekran üst çubuk + ekran; ileri giderken sağdan gelir, geri dönerken sağa gider.
+ * Sekmeler arası geçiş canlandırılmaz.
+ */
+@Composable
+private fun Pages(model: AppModel, tablet: Boolean) {
+    observedModel() // değişince yeniden çizilsin (aynı model nesnesi parametre olarak atlanır)
+    val target = Page(model.nav.current, model.nav.stack.size)
+    AnimatedContent(
+        target,
+        transitionSpec = {
+            val forward = targetState.depth > initialState.depth
+            val back = targetState.depth < initialState.depth
+            val d = tween<androidx.compose.ui.unit.IntOffset>(PUSH_MS)
+            when {
+                forward -> slideInHorizontally(d) { it } togetherWith slideOutHorizontally(d) { -it / 3 }
+                back -> slideInHorizontally(d) { -it / 3 } togetherWith slideOutHorizontally(d) { it }
+                else -> EnterTransition.None togetherWith ExitTransition.None
+            }
+        },
+        label = "alt ekran",
+    ) { page ->
+        if (page.view.isTab) {
+            TabsLayer(model, page.view, tablet)
+            return@AnimatedContent
+        }
+        Column(Modifier.fillMaxSize().background(ThemeColor.bg.color)) {
+            val backLabel = model.nav.backTarget.title.takeIf { it.isNotEmpty() }
+            NavBar(title(model, page.view), if (page.view == model.nav.current) backLabel else null) { model.systemBack() }
+            Box(Modifier.weight(1f)) { Screen(model, page.view) }
+        }
+    }
+}
+
+private data class Page(val view: AppView, val depth: Int)
+
+/** iOS gezinme yığınının itme süresi (yaklaşık 0,35 sn) */
+private const val PUSH_MS = 350
+
+/** Üst çubuktaki başlık: ders ve öğretmen kodu içeriğe göre */
+private fun title(model: AppModel, v: AppView): String = when (v) {
+    AppView.lesson -> Lessons.byId(model.lessonId)?.title ?: v.title
+    AppView.teacher -> TeacherSection.of(model.settings.teacherRole).title
+    else -> v.title
+}
+
+/** Ekranlar (A3–A5'te gerçekleri gelir; şimdilik geçici ekran) */
+@Composable
+private fun Screen(model: AppModel, v: AppView) {
+    observedModel() // değişince yeniden çizilsin (aynı model nesnesi parametre olarak atlanır)
+    when (v) {
+        AppView.study, AppView.lesson -> TabletColumn(width = Metrics.studyColumn) { PlaceholderScreen(model, v) }
+        AppView.dashboard, AppView.quiz, AppView.chordquiz, AppView.duel -> PlaceholderScreen(model, v)
+        else -> TabletColumn { PlaceholderScreen(model, v) }
+    }
+}
