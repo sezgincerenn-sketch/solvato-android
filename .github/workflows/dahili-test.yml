@@ -1,0 +1,60 @@
+# İmzalı AAB üretir ve Google Play "dahili test" kanalına yükler (iOS'taki TestFlight karşılığı; inceleme beklemez, en çok
+# 100 kişi). Elle başlatılır: GitHub › Actions › "Dahili test" › "Run workflow" (ya da Claude başlatır).
+# Sürüm kodu 2000 + koşu numarası (iOS'la aynı düzen). Gereken depo sırları (Settings › Secrets and variables › Actions):
+# - IMZA_ANAHTARI: yükleme anahtarı (.jks) base64 olarak; IMZA_ADI: anahtar adı; IMZA_SIFRESI: şifresi
+# - PLAY_HIZMET_HESABI: Play Console API erişimindeki hizmet hesabının JSON anahtarı
+name: Dahili test
+on:
+  workflow_dispatch:
+concurrency:
+  group: dahili-test
+  cancel-in-progress: false
+jobs:
+  yukle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      IMZA_ANAHTARI: ${{ secrets.IMZA_ANAHTARI }}
+      IMZA_ADI: ${{ secrets.IMZA_ADI }}
+      IMZA_SIFRESI: ${{ secrets.IMZA_SIFRESI }}
+      PLAY_HIZMET_HESABI: ${{ secrets.PLAY_HIZMET_HESABI }}
+    steps:
+      - name: Sırlar girilmiş mi
+        run: |
+          eksik=""
+          for v in IMZA_ANAHTARI IMZA_ADI IMZA_SIFRESI PLAY_HIZMET_HESABI; do
+            [ -n "${!v}" ] || eksik="$eksik $v"
+          done
+          if [ -n "$eksik" ]; then echo "Eksik depo sırrı:$eksik"; exit 1; fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: İmza anahtarını aç
+        run: |
+          echo "$IMZA_ANAHTARI" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/yukleme.jks"
+          echo "IMZA_DOSYASI=$RUNNER_TEMP/yukleme.jks" >> "$GITHUB_ENV"
+      - name: İmzalı AAB
+        run: |
+          export SURUM_KODU=$((2000 + GITHUB_RUN_NUMBER))
+          ./gradlew :app:bundleRelease
+          echo "Sürüm kodu: $SURUM_KODU" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Play, uygulamanın ilk AAB'sini yalnız Console'dan elle yüklemeye izin verir: ilk seferde bu dosya indirilip
+      # Console › Dahili test'e yüklenir, sonrakiler aşağıdaki adımla kendiliğinden gider.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solfado-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+      - uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_HIZMET_HESABI }}
+          packageName: com.solvato.app
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/yukleme.jks"

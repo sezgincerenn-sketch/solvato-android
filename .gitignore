@@ -1,17 +1,14 @@
-node_modules/
-dist/
+# Gradle ve Android Studio çıktıları
+.gradle/
 build/
-.cache/
-.env*
-.vite/
-vite.config.*.timestamp-*
-*.tsbuildinfo
-*-debug.log*
-logs/
-*.log
-.claude-replay.*
-.tmp-*
-dist-single/
-
-# ekran görüntüleri (scripts/ekran.mjs)
-ekran/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+# Doküman biçimleyici
+node_modules/
+# İmza anahtarı asla repoya girmez (CI sırrından üretilir)
+*.jks
+*.keystore
+keystore.properties

@@ -1,0 +1,29 @@
+# Çekirdek (`core`: SolvatoCore'un Kotlin karşılığı) testleri ve ortak dosya denetimi; her gönderimde GitHub'ın Linux
+# sunucusunda koşar. Ortak dosyalar (altın tablolar, soru bankası, yazı tipleri…) solvato-ios main ile bayt bayt aynı
+# olmalı; değilse iş kırmızı olur (`python3 scripts/ortak-dosyalar.py` ile eşitlenir).
+name: Çekirdek testleri
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 4 * * *" # iOS'ta ortak dosya değişirse ertesi sabah burada da görünsün
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: sezgincerenn-sketch/solvato-ios
+          ref: main
+          path: ios
+      - name: Ortak dosyalar solvato-ios ile aynı mı
+        run: python3 scripts/ortak-dosyalar.py --ios ios --kontrol
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: core testleri
+        run: ./gradlew -p core test

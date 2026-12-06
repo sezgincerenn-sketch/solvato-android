@@ -1,26 +1,22 @@
 ---
 name: bitir
-description: Solvato'da bir değişikliği bitirme adımları — kontrol, ekran görüntüsü, README, native eşitleme, önizlemeyi yayınlama, commit ve main'e push. Kod değiştiren her işin sonunda kullan.
+description: Solfado Android'de bir değişikliği bitirme adımları — çekirdek testleri, ortak dosyalar, derleme, README, commit, push ve dahili test. Kod değiştiren her işin sonunda kullan.
 ---
 
 # Değişikliği bitir
 
 Sırayla yap; bir adım geçmezse düzelt, atlama. Atladığın adım olursa özette söyle.
 
-1. **Kontrol:** `npm run check` temiz geçmeli (Stop kancası da bunu zorlar).
-2. **Ekran (arayüz değiştiyse):** `ekran` becerisini uygula. Değişen ekranı koyu ve açık temada aç, görüntülere
-   kendin bak. Taşan yazı, iki satıra kırılan düğme, okunmayan renk en sık hatalar.
-3. **Mantık (puan, seviye, tarih, seri, öğretmen kodu değiştiyse):** küçük bir örnekle çalıştır, sonucu yaz.
-   TS dosyasını çalıştırmak için: `node_modules/.bin/esbuild dosya.ts --bundle --platform=node --format=esm --outfile=/tmp/x.mjs && node /tmp/x.mjs`
-   (geçici dosyaları repoya koyma).
-4. **README:** ilgili bölümü güncelle; yeni kavram eklediysen "Önemli kavramlar"a bir madde.
-   Gizlilik metni (`src/data/legal.ts`) ile mağazadaki gizlilik politikası aynı kalmalı; yeni bağımlılık ya da yazı tipi
-   eklediysen `LICENSES` listesine ekle, yeni native eklenti eklediysen `magaza-kontrol` becerisindeki gizlilik adımına bak.
-5. **Native:** `npm run sync` (android/ ve ios/ repoda, eski kalmasın). `git status` ile değişen native dosyaları gör.
-6. **Önizleme:** `npm run build:single`, sonra `dist-single/index.html`'i Artifact aracıyla
-   https://claude.ai/artifact/AK45sA3bSP2kZX5TZacarf adresine yeniden yayınla (bu oturumda okumadıysan önce `read`).
-   Kısa bir `label` ver ("Ritmi Tut: çıkış onayı").
-7. **Commit ve push:** her mantıksal değişiklik ayrı commit; mesaj Türkçe ve ne değiştiğini söyler
-   ("Ritmi Tut: çıkışta onay sor"). Oturumun çalışma dalına push et, sonra `git push origin HEAD:main`
-   (main ileri sarılamıyorsa zorlamadan dur ve Ceren'e söyle).
-8. **Özet (Türkçe, kısa):** ne değişti, Ceren ekranda ne görecek, kararı gereken bir şey var mı, atlanan adım.
+1. **Çekirdek:** `./gradlew -p core test` temiz geçmeli (Linux'ta, Android SDK'sız). Mantık değiştiyse önce testine
+   örnek ekle; test iOS'taki karşılığıyla aynı girdi ve beklentiyi kullanır.
+2. **Ortak dosyalar:** `python3 scripts/ortak-dosyalar.py --kontrol` "aynı" demeli. Farklıysa değişiklik önce
+   solvato-ios'ta yapılır, sonra `python3 scripts/ortak-dosyalar.py` ile buraya kopyalanır.
+3. **Derleme:** uygulama (app, widget) burada derlenmez (Android SDK indirilemiyor); gönderince GitHub Actions
+   `derleme.yml` derler. Sonucuna bak (`gh api repos/sezgincerenn-sketch/solvato-android/actions/runs`), kırmızıysa
+   düzelt.
+4. **README:** ilgili bölümü ve aşama tablosunu güncelle. Markdown'ı `npx prettier --write` ile biçimle.
+5. **Commit ve push:** her mantıksal değişiklik ayrı commit; mesaj Türkçe ("core: seri ve ünvan hesabı"). Oturumun
+   çalışma dalına push et, sonra `git push origin HEAD:main` (ileri sarılamıyorsa zorlamadan dur ve Ceren'e söyle).
+6. **Dahili test (uygulama değiştiyse ve sırlar girildiyse):** `dahili-test.yml`'i başlat (ref `main`); sürüm kodunu
+   (2000 + koşu) özette söyle.
+7. **Özet (Türkçe, kısa):** ne değişti, Ceren telefonda ne görecek, kararı gereken bir şey var mı, atlanan adım.

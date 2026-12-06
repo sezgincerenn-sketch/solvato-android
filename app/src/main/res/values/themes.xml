@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pencere teması: kenardan kenara çizim için çubuklar saydam; asıl renkler Compose'da token'lardan. -->
+<resources>
+    <style name="Theme.Solfado" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>
