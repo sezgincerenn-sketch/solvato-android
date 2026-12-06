@@ -392,9 +392,9 @@ fun PercentRing(acc: Tally, color: PaletteColor, size: Double = Touch.min) {
     }
 }
 
-/** Üç yıldız: dolu olanlar sarı */
+/** Üç yıldız: dolu olanlar sarı. Tur sonucunda `animate`: yıldızlar sırayla büyüyerek belirir (web Stars animate, G-06) */
 @Composable
-fun Stars(value: Int, size: Double = 14.0) {
+fun Stars(value: Int, size: Double = 14.0, animate: Boolean = false) {
     Row(
         Modifier.clearAndSetSemantics { contentDescription = AccessibilityText.stars(value) },
         horizontalArrangement = Arrangement.spacedBy((size * 0.15).dp),
@@ -403,7 +403,7 @@ fun Stars(value: Int, size: Double = 14.0) {
             val on = i < value
             SvgShape(
                 ParsedPaths.star,
-                Modifier.size(size.dp),
+                (if (animate) Modifier.starPopIn(0.15 + i * 0.18) else Modifier).size(size.dp),
                 fill = if (on) PaletteColor.amber400.color else ThemeColor.fillStronger.color,
                 stroke = if (on) PaletteColor.amber500.color else ThemeColor.border.color,
                 strokeWidth = 1.2,

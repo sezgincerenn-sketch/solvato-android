@@ -1,6 +1,6 @@
 // Ekran görüntüleri (android.md "Ekran görüntüleri"): Robolectric + Roborazzi ile emülatörsüz, telefon ve tablet, koyu ve
 // açık. Model bellekte (MemoryStore), tanıtım bitmiş. Görüntüler app/build/outputs/roborazzi/<cihaz>/<ad>.png; CI `ekranlar` dalına koyar.
-// A2: sekmeler, alt ekran çubuğu. A3: soru turu (senaryolar.json ile iOS'la aynı veri). Ekranlar yazıldıkça iOS senaryo adlarıyla buraya eklenir.
+// A2: sekmeler, alt ekran çubuğu. A3: soru turu, tur sonucu ve kutlama (senaryolar.json ile iOS'la aynı veri). Ekranlar yazıldıkça iOS senaryo adlarıyla buraya eklenir.
 package com.solvato.app
 
 import androidx.activity.ComponentActivity
@@ -20,7 +20,10 @@ import com.solvato.app.design.TypeSizeLimit
 import com.solvato.core.AppModel
 import com.solvato.core.AppView
 import com.solvato.core.FilterCategory
+import com.solvato.core.InputMode
 import com.solvato.core.JSON
+import com.solvato.core.QuizRound
+import com.solvato.core.SessionResult
 import com.solvato.core.TestScenario
 import com.solvato.core.MemoryStore
 import com.solvato.core.Persistence
@@ -119,6 +122,42 @@ abstract class EkranTest {
         }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
     }
+
+    /**
+     * Tur sonucu ve kutlama (iOS resultShots): karma tur, her soruda "Do" (yoksa son şık) seçilerek sonuna kadar oynanır.
+     * Tur çekirdekte oynatılır (ana sayfa A3-4'te), sonuç ekranı ve kutlama çizilir.
+     */
+    private fun resultShot(name: String, mode: ThemeMode) {
+        AudioOutput.disabled = true
+        val m = scenario(name)
+        m.startQuiz(FilterCategory.all)
+        val r = QuizRound(m.sessionQuestions, prefersPiano = m.settings.inputMode == InputMode.piano)
+        var results: List<SessionResult>? = null
+        while (results == null) {
+            val q = r.question
+            val a = if (r.usesPiano) "Do" else q.options.firstOrNull { it.startsWith("Do") } ?: q.options.last()
+            r.answer(a, 2400)
+            results = r.advance()
+        }
+        m.completeQuiz(results)
+        val state = ModelState(m)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalModelState provides state) {
+                SolvatoTheme(mode) { TypeSizeLimit(AppTypeSize.app) { AppRoot() } }
+            }
+        }
+        repeat(75) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
+        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
+    }
+
+    @Test fun sonuc() = resultShot("sonuc", ThemeMode.dark)
+    @Test fun sonucAcik() = resultShot("sonuc", ThemeMode.light)
+    @Test fun kutlama() = resultShot("kutlama", ThemeMode.dark)
+    @Test fun kutlamaAcik() = resultShot("kutlama", ThemeMode.light)
 
     @Test fun soruNota() = quizShot("soru-nota", FilterCategory.treble, "", ThemeMode.dark)
     @Test fun soruNotaAcik() = quizShot("soru-nota", FilterCategory.treble, "", ThemeMode.light)

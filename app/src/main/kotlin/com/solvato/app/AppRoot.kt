@@ -38,7 +38,9 @@ import com.solvato.app.design.LocalAppearance
 import com.solvato.app.design.TypeSizeLimit
 import com.solvato.app.design.color
 import com.solvato.app.screens.PlaceholderScreen
+import com.solvato.app.screens.CelebrationView
 import com.solvato.app.screens.QuizScreen
+import com.solvato.app.screens.ResultScreen
 import com.solvato.app.ui.BottomTabs
 import com.solvato.app.ui.LargeTitle
 import com.solvato.app.ui.NavBar
@@ -116,6 +118,7 @@ fun AppRoot() {
                 }
             }
         }
+        model.celebrate?.let { c -> CelebrationView(c) { model.celebrate = null } }
     }
 }
 
@@ -207,6 +210,7 @@ private fun Screen(model: AppModel, v: AppView) {
                 timerSeconds = if (model.settings.timer && model.game == null) AppModel.timerSeconds else null,
             )
         }
+        AppView.result -> TabletColumn { ResultScreen(model) }
         AppView.dashboard, AppView.chordquiz, AppView.duel -> PlaceholderScreen(model, v)
         else -> TabletColumn { PlaceholderScreen(model, v) }
     }
