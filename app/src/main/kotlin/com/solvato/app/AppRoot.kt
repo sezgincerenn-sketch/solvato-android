@@ -40,7 +40,9 @@ import com.solvato.app.design.AppTypeSize
 import com.solvato.app.design.LocalAppearance
 import com.solvato.app.design.TypeSizeLimit
 import com.solvato.app.design.color
+import com.solvato.app.screens.LessonScreen
 import com.solvato.app.screens.PlaceholderScreen
+import com.solvato.app.screens.StudyScreen
 import com.solvato.app.screens.CelebrationView
 import com.solvato.app.screens.HomeScreen
 import com.solvato.app.screens.HelpScreen
@@ -264,7 +266,8 @@ private fun title(model: AppModel, v: AppView): String = when (v) {
 private fun Screen(model: AppModel, v: AppView) {
     observedModel() // değişince yeniden çizilsin (aynı model nesnesi parametre olarak atlanır)
     when (v) {
-        AppView.study, AppView.lesson -> TabletColumn(width = Metrics.studyColumn) { PlaceholderScreen(model, v) }
+        AppView.study -> TabletColumn(width = Metrics.studyColumn) { StudyScreen(model) }
+        AppView.lesson -> TabletColumn(width = Metrics.studyColumn) { LessonScreen(model) }
         // Her yeni tur (quizToken) ekranı sıfırdan kurar
         AppView.quiz -> key(model.quizToken) {
             QuizScreen(

@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -246,7 +248,8 @@ abstract class EkranTest {
                     frames(22)
                 }
                 else -> {
-                    rule.onAllNodes(labeled(t)).onFirst().performClick()
+                    // Tıklama eylemi doğrudan: kaydırılan listede aşağıda kalan satır da açılır
+                    rule.onAllNodes(labeled(t)).onFirst().performSemanticsAction(SemanticsActions.OnClick)
                     frames(22)
                 }
             }
@@ -347,6 +350,60 @@ abstract class EkranTest {
     @Test fun ilerlemeAcik() = stepsShot("ilerleme", "ilerleme", ThemeMode.light, listOf("İlerleme"))
     @Test fun ilerlemeAlt() = both("ilerleme-alt", "ilerleme-alt", listOf("İlerleme") + List(5) { "^" })
     @Test fun ilerlemeAy() = both("ilerleme-ay", "ilerleme", listOf("İlerleme", "Bu ay"))
+
+    // MARK: Öğren ve dersler (iOS testCalisma, lessonShots)
+    @Test fun calisma() = both("calisma", "calisma", listOf("Öğren"))
+    @Test fun calismaAcik() = stepsShot("calisma", "calisma", ThemeMode.light, listOf("Öğren"))
+    @Test fun calismaArama() = both("calisma-arama", "calisma-arama", listOf("Öğren", "Konu ara", "⌨legato"))
+    @Test fun calismaBos() = both("calisma-arama-bos", "calisma", listOf("Öğren", "Konu ara", "⌨xyz"))
+    @Test fun calismaKaldiginYer() = both("calisma-kaldigin-yer", "calisma-kaldigin-yer", listOf("Öğren"))
+    @Test fun calismaAlt() = both("calisma-alt", "calisma", listOf("Öğren") + six)
+
+    private val lessons = listOf(
+        "notes-treble" to "Sol anahtarı notaları", "notes-bass" to "Fa anahtarı notaları",
+        "mnemonic-treble" to "Kolay hatırla: Sol anahtarı", "mnemonic-bass" to "Kolay hatırla: Fa anahtarı",
+        "accidentals" to "Diyez ve bemol",
+        "chords-build" to "Majör ve minör nasıl kurulur", "chords-1" to "Akor kartları: Başlangıç",
+        "chords-2" to "Akor kartları: Orta", "chords-3" to "Akor kartları: İleri", "chords-4" to "Akor kartları: Uzman",
+        "rhythm-values" to "Nota değerleri", "rhythm-rests" to "Sus işaretleri", "rhythm-dotted" to "Noktalı notalar",
+        "terms-Dinamikler" to "Dinamikler", "terms-Tempo" to "Tempo", "terms-Değişim işaretleri" to "Değişim işaretleri",
+        "terms-Artikülasyon" to "Artikülasyon", "terms-İfade" to "İfade", "terms-Yapısal İşaretler" to "Yapısal İşaretler",
+    ).toMap()
+
+    /** Ders: Öğren'den başlığa dokunarak açılır (iOS lessonShots) */
+    private fun lessonShot(id: String, mode: ThemeMode = ThemeMode.dark, extra: List<String> = emptyList(), suffix: String = "") =
+        stepsShot("ders-$id$suffix", "ders-$id", mode, listOf("Öğren", lessons.getValue(id)) + extra)
+
+    @Test fun dersSol() = lessonShot("notes-treble")
+    @Test fun dersSolAcik() = lessonShot("notes-treble", ThemeMode.light)
+    @Test fun dersSolIleri() = lessonShot("notes-treble", extra = listOf("Sonraki nota", "Sonraki nota"), suffix = "-ileri")
+    @Test fun dersFa() = lessonShot("notes-bass")
+    @Test fun dersEzberSol() = lessonShot("mnemonic-treble")
+    @Test fun dersEzberSolAcik() = lessonShot("mnemonic-treble", ThemeMode.light)
+    @Test fun dersEzberFa() = lessonShot("mnemonic-bass")
+    @Test fun dersDiyez() = lessonShot("accidentals")
+    @Test fun dersDiyezBemol() = lessonShot("accidentals", extra = listOf("♭ Bemol"), suffix = "-bemol")
+    @Test fun dersDiyezAlt() = lessonShot("accidentals", extra = six, suffix = "-alt")
+    @Test fun dersAkorKur() = lessonShot("chords-build")
+    @Test fun dersAkorKurAlt() = lessonShot("chords-build", extra = six, suffix = "-alt")
+    @Test fun dersAkor1() = lessonShot("chords-1")
+    @Test fun dersAkor1Acik() = lessonShot("chords-1", ThemeMode.light)
+    @Test fun dersAkor1Arka() = lessonShot("chords-1", extra = listOf("Örnek diziler için çevir", "+0.8"), suffix = "-arka")
+    @Test fun dersAkor2() = lessonShot("chords-2")
+    @Test fun dersAkor3() = lessonShot("chords-3")
+    @Test fun dersAkor4() = lessonShot("chords-4")
+    @Test fun dersRitim() = lessonShot("rhythm-values")
+    @Test fun dersRitimAcik() = lessonShot("rhythm-values", ThemeMode.light)
+    @Test fun dersRitimAlt() = lessonShot("rhythm-values", extra = six, suffix = "-alt")
+    @Test fun dersSus() = lessonShot("rhythm-rests")
+    @Test fun dersNoktali() = lessonShot("rhythm-dotted")
+    @Test fun dersDinamik() = lessonShot("terms-Dinamikler")
+    @Test fun dersDinamikAcik() = lessonShot("terms-Dinamikler", ThemeMode.light)
+    @Test fun dersTempo() = lessonShot("terms-Tempo")
+    @Test fun dersDegisim() = lessonShot("terms-Değişim işaretleri")
+    @Test fun dersArtikulasyon() = lessonShot("terms-Artikülasyon")
+    @Test fun dersIfade() = lessonShot("terms-İfade")
+    @Test fun dersYapisal() = lessonShot("terms-Yapısal İşaretler")
 
     @Test fun sonuc() = resultShot("sonuc", ThemeMode.dark)
     @Test fun sonucAcik() = resultShot("sonuc", ThemeMode.light)

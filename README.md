@@ -48,8 +48,9 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
   saat seçicisiyle, 24 saat — `SettingsDivider`), `Solfie`, `ScoreRing`, `Badges`, `Coachmark`, `Logo`, `GoalBar`.
 - `screens/`: `SplashScreen` (açılış animasyonu), `OnboardingScreen` (tanıtım; sistem geri bir önceki adıma),
   `HomeScreen`, `QuizScreen`, `ResultScreen` (+ kutlama), `LegalScreen` (Gizlilik, Lisanslar); A4: `ProfileScreen`,
-  `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`. Ortak: `Chip`,
-  `SegmentTrack`, `ChoiceRow` / `LinkRow` / `SettingsGroup` (alt sayfada seçim), `CodeField`.
+  `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`, `StudyScreen` (Öğren + `LessonScreen`);
+  `screens/lessons/` dersler (notalar, ezber, diyez-bemol, ritim, akorlar, terimler). Ortak: `Chip`, `SegmentTrack`,
+  `ChoiceRow` / `LinkRow` / `SettingsGroup` (alt sayfada seçim), `CodeField`, `panel` / `labeledClick` (`ui/Panel.kt`).
   `AnalyticsStore.kt`: kullanım verisi anahtarı (gönderim A5'te). `screens/PlaceholderScreen.kt`: geçici; kalan
   ekranlar A4–A5'te geldikçe kalkar.
 
