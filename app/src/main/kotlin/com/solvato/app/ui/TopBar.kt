@@ -119,3 +119,12 @@ object BarMetrics {
     const val titleMax = 220.0
     const val backMax = 110.0
 }
+
+/** Paylaş simgesi (iOS çubuk düğmesi "square.and.arrow.up"): İlerleme'de haftalık rapor */
+@Composable
+fun ShareBarButton(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(Touch.min.dp).plainClick(label = label, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(com.solvato.core.IconName.share, ThemeColor.violetText.color, size = 22.0) }
+}

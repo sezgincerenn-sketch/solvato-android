@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -159,6 +162,47 @@ fun ChoiceCard(
                     sub, style = AppText.ui(FontSize.sm),
                     color = if (selected) PaletteColor.white.color.copy(alpha = 0.82f) else ThemeColor.textMuted.color,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Tek şerit içinde eşit genişlikte seçenekler; seçili parça mor dolguyla kayar (iOS segmentli denetim gibi). Etkilediği
+ * bilgiyle aynı kartın içinde kullanılır (İlerleme'deki Bu hafta / Bu ay / Tümü).
+ */
+@Composable
+fun <T> SegmentTrack(value: T, options: List<Pair<T, String>>, onChange: (T) -> Unit) {
+    val outer = Radius.md
+    val inset = Space.s1
+    val index = options.indexOfFirst { it.first == value }.coerceAtLeast(0)
+    val d = if (reduceMotion()) 0 else (com.solvato.core.Motion.base * 1000).toInt()
+    val pos by androidx.compose.animation.core.animateFloatAsState(index.toFloat(), tween(d, easing = EaseOut), label = "şerit")
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxWidth()
+            .background(ThemeColor.bg.color, rounded(outer))
+            .border(Hairline, ThemeColor.border.color, rounded(outer))
+            .padding(inset.dp),
+    ) {
+        val w = maxWidth / options.size
+        Box(
+            Modifier.offset(x = w * pos).width(w).height(Touch.min.dp)
+                .background(PaletteColor.violet500.color, rounded(outer - inset)),
+        )
+        Row(Modifier.fillMaxWidth()) {
+            for ((v, label) in options) {
+                val on = v == value
+                Box(
+                    Modifier.weight(1f).height(Touch.min.dp)
+                        .plainClick { onChange(v) }
+                        .then(if (on) Modifier.semantics { selected = true } else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        label, style = AppText.ui(FontSize.sm, FontWeight.semibold),
+                        color = if (on) PaletteColor.white.color else ThemeColor.textMuted.color, maxLines = 1, softWrap = false,
+                    )
+                }
             }
         }
     }

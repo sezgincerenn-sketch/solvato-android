@@ -341,6 +341,13 @@ abstract class EkranTest {
     @Test fun yardim() = both("yardim", "gizlilik", toSettings + six + "Yardım ve destek")
     @Test fun yardimAcik() = both("yardim-acik", "gizlilik", toSettings + six + listOf("Yardım ve destek", "Seviyem nasıl yükselir?"))
 
+    // MARK: İlerleme (iOS testIlerleme)
+    @Test fun ilerlemeBos() = both("ilerleme-bos", "ilerleme-bos", listOf("İlerleme"))
+    @Test fun ilerleme() = both("ilerleme", "ilerleme", listOf("İlerleme"))
+    @Test fun ilerlemeAcik() = stepsShot("ilerleme", "ilerleme", ThemeMode.light, listOf("İlerleme"))
+    @Test fun ilerlemeAlt() = both("ilerleme-alt", "ilerleme-alt", listOf("İlerleme") + List(5) { "^" })
+    @Test fun ilerlemeAy() = both("ilerleme-ay", "ilerleme", listOf("İlerleme", "Bu ay"))
+
     @Test fun sonuc() = resultShot("sonuc", ThemeMode.dark)
     @Test fun sonucAcik() = resultShot("sonuc", ThemeMode.light)
     @Test fun kutlama() = resultShot("kutlama", ThemeMode.dark)

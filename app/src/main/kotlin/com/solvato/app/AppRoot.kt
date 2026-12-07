@@ -193,7 +193,18 @@ private fun TabRoot(model: AppModel, v: AppView) {
     observedModel() // değişince yeniden çizilsin (aynı model nesnesi parametre olarak atlanır)
     Column(Modifier.fillMaxSize()) {
         // Profil: Ayarlar yalnız başlığın sağındaki dişliden (gezinme.md R20)
-        if (v == AppView.profile) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        if (v == AppView.dashboard) {
+            // İlerleme: haftalık rapor sağdaki paylaş simgesinden (çözülmüş soru varken)
+            val c = com.solvato.core.ProgressContent(model.stats, model.settings, model.now)
+            LargeTitle(v.title) {
+                if (c.hasAnswers) {
+                    com.solvato.app.ui.ShareBarButton(com.solvato.core.AccessibilityText.shareWeeklyReport) {
+                        com.solvato.app.ui.shareText(context, c.report.text)
+                    }
+                }
+            }
+        } else if (v == AppView.profile) {
             LargeTitle(v.title) { SettingsGear { model.go(AppView.settings) } }
         } else if (v != AppView.home) {
             LargeTitle(v.title)
@@ -265,12 +276,13 @@ private fun Screen(model: AppModel, v: AppView) {
         AppView.home -> TabletColumn { HomeScreen(model) }
         AppView.privacy -> TabletColumn { LegalScreen(model, LegalPage.privacy) }
         AppView.profile -> TabletColumn { ProfileScreen(model) }
+        AppView.dashboard -> com.solvato.app.screens.ProgressScreen(model)
         AppView.settings -> TabletColumn { SettingsScreen(model) }
         AppView.notes -> TabletColumn { NotesSettingsScreen(model) }
         AppView.help -> TabletColumn { HelpScreen(model) }
         AppView.teacher -> TabletColumn { TeacherScreen(model) }
         AppView.licenses -> TabletColumn { LegalScreen(model, LegalPage.licenses) }
-        AppView.dashboard, AppView.chordquiz, AppView.duel -> PlaceholderScreen(model, v)
+        AppView.chordquiz, AppView.duel -> PlaceholderScreen(model, v)
         else -> TabletColumn { PlaceholderScreen(model, v) }
     }
 }

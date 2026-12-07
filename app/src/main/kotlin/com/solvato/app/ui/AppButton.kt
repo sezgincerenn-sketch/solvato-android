@@ -112,10 +112,13 @@ fun AppShareButton(
     icon: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    AppButton(title, modifier, variant, block = block, icon = icon) {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, AppStoreLink.appended(text))
-        context.startActivity(Intent.createChooser(send, null))
-    }
+    AppButton(title, modifier, variant, block = block, icon = icon) { shareText(context, text) }
+}
+
+/** Android paylaşım penceresi; metnin sonuna mağaza satırı eklenir */
+fun shareText(context: android.content.Context, text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, AppStoreLink.appended(text))
+    context.startActivity(Intent.createChooser(send, null))
 }
 
 /** Kart: hafif dolgulu yüzey. `tone` verilirse o rengin açık tonuyla çerçevelenir. */
