@@ -53,6 +53,9 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.systemProperty("roborazzi.test.record", "true")
+                // Türkçe harfli dosya adları (ders-terms-Artikülasyon) sistemin dil ayarı ne olursa olsun bozulmasın
+                it.environment("LC_ALL", "C.UTF-8")
+                it.jvmArgs("-Dfile.encoding=UTF-8", "-Dsun.jnu.encoding=UTF-8")
             }
         }
     }

@@ -82,17 +82,7 @@ abstract class EkranTest {
 
     // MARK: Soru turu (iOS ScreenshotTests.quizSteps: aynı senaryo, aynı adımlar; ana sayfa yazılana dek tur doğrudan açılır)
 
-    /** senaryolar.json'daki kayıtlar, an ve tohumla model; doğru tuş/şık test etiketi alır */
-    private fun scenario(name: String, splash: Boolean = false): AppModel {
-        val all = JSON.parse(javaClass.classLoader!!.getResource("senaryolar.json")!!.readText())
-        val sc = all["senaryolar"]!![name]!!
-        val env = mapOf(
-            TestScenario.storeKey to sc["store"]!!.serialized,
-            TestScenario.nowKey to all["simdi"]!!.string!!,
-            TestScenario.answersKey to "1",
-        ) + (all["tohum"]?.int?.let { mapOf(TestScenario.seedKey to it.toString()) } ?: emptyMap())
-        return TestScenario.from(env)!!.makeModel().also { it.showSplash = splash }
-    }
+    private fun scenario(name: String, splash: Boolean = false): AppModel = scenarioModel(name, splash)
 
     /** Cevap verilebilen tuş ya da şık: doğru olan "dogru-cevap" etiketli */
     private fun answer(correct: Boolean): SemanticsMatcher {
@@ -218,13 +208,6 @@ abstract class EkranTest {
     @Test fun pratikIpucu5() = scenarioShot("pratik-ipucu-5", ThemeMode.dark, nexts = 4)
 
     // MARK: Açılış ve tanıtım (iOS testAcilis, testTanitim, testTanitimDevam)
-
-    /** Etiketi (yazı ya da TalkBack adı) bu sözle başlayan basılabilir öğe (iOS "label BEGINSWITH") */
-    private fun labeled(prefix: String) = hasClickAction() and SemanticsMatcher("“$prefix” ile başlar") { n ->
-        val texts = n.config.getOrElseNullable(SemanticsProperties.Text) { null }.orEmpty().map { it.text } +
-            n.config.getOrElseNullable(SemanticsProperties.ContentDescription) { null }.orEmpty()
-        texts.any { it.startsWith(prefix) }
-    }
 
     /**
      * Tanıtım: boş kayıt, tanıtım açık ("tanitim-1-merhaba"). Adımlar: "+1.4" bekle (deneme kendiliğinden geçer), "^"
