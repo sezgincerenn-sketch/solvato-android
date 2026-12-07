@@ -5,6 +5,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <!-- Yalnız kendi sunucumuz: hesap ve eşitleme, kullanım verisi, Bize yaz -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Doğru/yanlış ve Ritmi Tut titreşimi (Ayarlar › Titreşim) -->
     <uses-permission android:name="android.permission.VIBRATE" />
 

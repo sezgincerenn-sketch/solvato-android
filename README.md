@@ -48,13 +48,16 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
   saat seçicisiyle, 24 saat — `SettingsDivider`), `Solfie`, `ScoreRing`, `Badges`, `Coachmark`, `Logo`, `GoalBar`.
 - `screens/`: `SplashScreen` (açılış animasyonu), `OnboardingScreen` (tanıtım; sistem geri bir önceki adıma),
   `HomeScreen`, `QuizScreen`, `ResultScreen` (+ kutlama), `LegalScreen` (Gizlilik, Lisanslar); A4: `ProfileScreen`,
-  `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`, `StudyScreen` (Öğren + `LessonScreen`),
+  `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`, `StudyScreen` (Öğren + `LessonScreen`), `ContactScreen` (Bize yaz),
   `GamesScreen` (Oyunlar, Günün meydan okuması, Arkadaşına meydan oku, oyun sonucu), `ChordQuizScreen` (akor turu),
   `ChordDuelScreen` (akor düellosu; oyunda üst çubuk `NavBarState` ile gizli), `RhythmTapScreen` (Ritmi Tut);
   `screens/lessons/` dersler (notalar, ezber, diyez-bemol, ritim, akorlar, terimler). Ortak: `Chip`, `SegmentTrack`,
   `ChoiceRow` / `LinkRow` / `SettingsGroup` (alt sayfada seçim), `CodeField`, `panel` / `labeledClick` (`ui/Panel.kt`).
-  `AnalyticsStore.kt`: kullanım verisi anahtarı (gönderim A5'te). `screens/PlaceholderScreen.kt`: geçici; yalnız
-  A5 ekranları (Bize yaz) için kalır.
+  `account/` (A5): `AccountService` (giriş, hesap açma, çıkış, silme, eşitleme; `LocalAccount`), `AccountNetwork`
+  (Keystore'la şifreli oturum anahtarı, sunucu istekleri, Credential Manager ile Google girişi), `AccountViews`
+  (karşılama, Hesap aç, yaş, Ayarlar › Hesap). Hesap `AccountConfig.googleWebClientId` girilene dek kapalı.
+  `AnalyticsService.kt`: kullanım verisi (sıra, toplu gönderim, anahtar, güncelleme bildirimi; `LocalAnalytics`).
+  Ağ isteği yalnız kendi sunucumuza ve yalnız bu üç yerden.
 
 Ekran görüntüleri: `./gradlew :app:testDebugUnitTest` (Robolectric + Roborazzi, `app/src/test/.../EkranlarTest.kt`)
 → `app/build/outputs/roborazzi/{telefon,tablet}/`. CI `main`e gönderimde `ekranlar` dalına koyar. Uygulamayı burada

@@ -1,8 +1,11 @@
 // Uygulama nesnesi: modeli bir kez kurar; kayıtlar uygulamanın dosya klasöründe, iOS'taki anahtar adlarıyla. Son açılan
-// ders gibi yedeğe girmeyecek anahtarlar yedeklenmeyen klasörde.
+// ders gibi yedeğe girmeyecek anahtarlar yedeklenmeyen klasörde. Kullanım verisi ve hesap servisleri de burada kurulur
+// (hesap kapalıyken hiçbir şey yapmaz).
 package com.solvato.app
 
 import android.app.Application
+import com.solvato.app.account.AccountService
+import com.solvato.app.account.SessionStore
 import com.solvato.core.AppModel
 import com.solvato.core.FileStore
 import com.solvato.core.Persistence
@@ -12,4 +15,6 @@ class SolvatoApplication : Application() {
     val state: ModelState by lazy {
         ModelState(AppModel(Persistence(FileStore(File(filesDir, "kayitlar"), File(noBackupFilesDir, "kayitlar")))))
     }
+    val analytics: AnalyticsService by lazy { AnalyticsService(this).also { it.attach(state.model) } }
+    val account: AccountService by lazy { AccountService(SessionStore(this)).also { it.attach(state.model) } }
 }

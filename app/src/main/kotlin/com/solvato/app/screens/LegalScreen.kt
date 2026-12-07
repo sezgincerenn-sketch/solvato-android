@@ -4,7 +4,15 @@ package com.solvato.app.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.solvato.core.AccountText
+import com.solvato.core.Touch
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -104,6 +112,27 @@ private fun LicenseCard(license: License) {
                     )
                 }
             }
+        }
+    }
+}
+
+/** Gizlilik metni: tam ekran pencere, üstte "Kapat"; sistem geri de kapatır (tanıtım, karşılama, Hesap aç) */
+@Composable
+fun PrivacySheet(model: AppModel, onClose: () -> Unit) {
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Column(Modifier.fillMaxSize().background(ThemeColor.bg.color).safeDrawingPadding()) {
+            Box(Modifier.fillMaxWidth().heightIn(min = Touch.min.dp).padding(horizontal = Space.s4.dp)) {
+                Text(
+                    "Gizlilik", Modifier.align(Alignment.Center).semantics { heading() },
+                    style = AppText.ui(FontSize.md, FontWeight.bold), color = ThemeColor.text.color,
+                )
+                Text(
+                    AccountText.close,
+                    Modifier.align(Alignment.CenterEnd).plainClick(onClick = onClose).padding(vertical = Space.s2_5.dp),
+                    style = AppText.ui(FontSize.md, FontWeight.semibold), color = ThemeColor.violetText.color,
+                )
+            }
+            Box(Modifier.weight(1f)) { LegalScreen(model, LegalPage.privacy) }
         }
     }
 }

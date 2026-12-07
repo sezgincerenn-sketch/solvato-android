@@ -1,11 +1,16 @@
 // Ayarlar (iOS Screens/SettingsScreen.swift; ayarlar.md): Çalışma (hedef, seviye, anahtar, çalışılacak notalar), Sorular
 // (cevap yöntemi, tuş isimleri, zaman yarışı), Ses ve bildirim (ses, titreşim, hatırlatma ve saati), Diğer (tema, kullanım
 // verisi, tanıtım, yardım, gizlilik, lisanslar); en altta İlerlemeyi sıfırla ve sürüm. Değerli satıra dokununca alt
-// sayfada seçim. Yazılar core SettingsText'te. Hesap grubu (en üstte) ve hatırlatma bildiriminin kurulması A5'te
-// (hesap, hatırlatıcı); o zamana kadar hatırlatma anahtarı yalnız ayarı değiştirir.
+// sayfada seçim. Yazılar core SettingsText'te. Hesap grubu en üstte (hesap kapalıyken yok; "Hesap aç" tam ekran açılır).
+// Hatırlatma bildiriminin kurulması A5-3'te; o zamana kadar hatırlatma anahtarı yalnız ayarı değiştirir.
 // Aynı dosyada: Ayarlar › Çalışılacak notalar ekranı ve nota seçici (NotesPicker, öğretmen kodu ekranı da kullanır).
 package com.solvato.app.screens
 
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.solvato.app.account.AccountPage
+import com.solvato.app.account.LocalAccount
+import com.solvato.app.account.SettingsAccountGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +29,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.solvato.app.AnalyticsStore
+import com.solvato.app.LocalAnalytics
+import com.solvato.app.isEnabled
 import com.solvato.app.design.AppText
 import com.solvato.app.design.color
 import com.solvato.app.design.lineHeight
@@ -43,7 +48,6 @@ import com.solvato.app.ui.SettingsDivider
 import com.solvato.app.ui.SettingsGroup
 import com.solvato.app.ui.TimeRow
 import com.solvato.app.ui.ToggleRow
-import com.solvato.app.ui.isTablet
 import com.solvato.app.ui.plainClick
 import com.solvato.app.ui.rememberMemoryScroll
 import com.solvato.app.ui.rounded
@@ -65,15 +69,18 @@ import com.solvato.core.allNotes
 fun SettingsScreen(model: AppModel) {
     observedModel()
     val s = model.settings
-    val context = LocalContext.current
-    val tablet = isTablet()
-    var share by remember { mutableStateOf(AnalyticsStore.enabled(model)) }
+    val analytics = LocalAnalytics.current
+    var share by remember { mutableStateOf(analytics.isEnabled(model)) }
     var confirmReset by remember { mutableStateOf(false) }
+    val account = LocalAccount.current?.takeIf { it.enabled }
+    var openAccount by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize()
             .verticalScroll(rememberMemoryScroll(model, AppView.settings))
             .padding(start = Space.s5.dp, end = Space.s5.dp, top = Space.s2.dp, bottom = Space.s8.dp),
     ) {
+        // Hesap (hesap.md §6): en üstte; hesap kapalıyken yok
+        if (account != null) SettingsAccountGroup(account) { openAccount = true }
         SettingsGroup("Çalışma") {
             ChoiceRow(
                 "Günlük hedef", s.dailyGoal,
@@ -125,7 +132,7 @@ fun SettingsScreen(model: AppModel) {
             // Kapatınca bekleyen olaylar ve cihaz kimliği silinir; açınca yeni kimlik (analitik.md)
             ToggleRow(AnalyticsText.settingsRow, AnalyticsText.settingsSub, share) {
                 share = !share
-                AnalyticsStore.setEnabled(context, model, share, tablet)
+                analytics?.setSharing(share)
             }
             SettingsDivider()
             LinkRow("Tanıtımı tekrar göster") { model.showTutorial() }
@@ -137,18 +144,23 @@ fun SettingsScreen(model: AppModel) {
             LinkRow("Lisanslar") { model.go(AppView.licenses) }
         }
         Box(Modifier.padding(top = Space.s4.dp)) {
-            ResetArea(confirmReset, { confirmReset = it }) { model.resetProgress() }
+            ResetArea(confirmReset, account?.isSignedIn == true, { confirmReset = it }) { model.resetProgress() }
         }
         Text(
             "Sürüm 1.0", Modifier.fillMaxWidth().padding(top = Space.s2_5.dp),
             style = AppText.ui(FontSize.sm), color = ThemeColor.textSubtle.color, textAlign = TextAlign.Center,
         )
     }
+    if (account != null && openAccount) {
+        Dialog({ openAccount = false }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            AccountPage(model, account) { openAccount = false }
+        }
+    }
 }
 
 /** "İlerlemeyi sıfırla" ve onayı (Vazgeç / Sıfırla) */
 @Composable
-private fun ResetArea(confirm: Boolean, onConfirm: (Boolean) -> Unit, onReset: () -> Unit) {
+private fun ResetArea(confirm: Boolean, signedIn: Boolean, onConfirm: (Boolean) -> Unit, onReset: () -> Unit) {
     if (!confirm) {
         Text(
             "İlerlemeyi sıfırla",
@@ -165,8 +177,7 @@ private fun ResetArea(confirm: Boolean, onConfirm: (Boolean) -> Unit, onReset: (
             .padding(Space.s3_5.dp),
         verticalArrangement = Arrangement.spacedBy(Space.s3.dp),
     ) {
-        // Hesap A5'te: o zamana kadar giriş yapılmamış uyarısı
-        Text(AccountText.resetWarning(false), style = AppText.ui(FontSize.md), color = ThemeColor.redText.color)
+        Text(AccountText.resetWarning(signedIn), style = AppText.ui(FontSize.md), color = ThemeColor.redText.color)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s2_5.dp)) {
             Text(
                 "Vazgeç",

@@ -7,6 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.SemanticsMatcher
+import com.solvato.app.account.AccountService
+import com.solvato.app.account.LocalAccount
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -213,13 +215,17 @@ abstract class EkranTest {
      * Senaryoyu açar, adımları yapar, görüntüyü kaydeder. Adımlar: "+1.4" bekle, "^" yukarı kaydır, "=Ad" tam bu adlı öğe,
      * "⌨metin" odaktaki kutuya yaz, "Do tuşu" klavyede o tuş, gerisi etiketi o sözle başlayan basılabilir öğe.
      */
-    private fun stepsShot(name: String, scenarioName: String, mode: ThemeMode, taps: List<String>, settle: Int = 20) {
+    private fun stepsShot(
+        name: String, scenarioName: String, mode: ThemeMode, taps: List<String>, settle: Int = 20, account: Boolean = false,
+    ) {
         AudioOutput.disabled = true
         val m = scenario(scenarioName)
         val state = ModelState(m)
+        // Hesap açık (karşılama, Ayarlar › Hesap): oturumsuz servis, ağa hiç gitmez
+        val acc = if (account) AccountService(null, enabled = true) else null
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            CompositionLocalProvider(LocalModelState provides state) {
+            CompositionLocalProvider(LocalModelState provides state, LocalAccount provides acc) {
                 SolvatoTheme(mode) { TypeSizeLimit(AppTypeSize.app) { AppRoot() } }
             }
         }
@@ -241,6 +247,11 @@ abstract class EkranTest {
                 }
                 t.startsWith("=") -> {
                     rule.onNode(hasContentDescription(t.drop(1)) and hasClickAction()).performClick()
+                    frames(22)
+                }
+                t == "⟵" -> {
+                    // Sistem geri tuşu
+                    rule.runOnIdle { (rule.activity as androidx.activity.ComponentActivity).onBackPressedDispatcher.onBackPressed() }
                     frames(22)
                 }
                 t == "✗" -> {
@@ -370,6 +381,13 @@ abstract class EkranTest {
     @Test fun gizlilik() = both("gizlilik", "gizlilik", toSettings + six + "Gizlilik")
     @Test fun lisanslar() = both("lisanslar", "lisanslar", toSettings + six + "Lisanslar")
     @Test fun yardim() = both("yardim", "gizlilik", toSettings + six + "Yardım ve destek")
+    private val toContact = toSettings + six + listOf("Yardım ve destek", "Bize yaz")
+    @Test fun bizeYaz() = both("bize-yaz", "gizlilik", toContact)
+    @Test fun bizeYazAcik() = stepsShot("bize-yaz", "gizlilik", ThemeMode.light, toContact)
+    @Test fun bizeYazDolu() = both(
+        "bize-yaz-dolu", "gizlilik",
+        toContact + listOf("=Mesaj", "⌨Kulak sorularında ses bazen geç geliyor.", "=Cevap istersen e-postan (isteğe bağlı)", "⌨veli"),
+    )
     @Test fun yardimAcik() = both("yardim-acik", "gizlilik", toSettings + six + listOf("Yardım ve destek", "Seviyem nasıl yükselir?"))
 
     // MARK: İlerleme (iOS testIlerleme)
@@ -432,6 +450,20 @@ abstract class EkranTest {
     @Test fun dersArtikulasyon() = lessonShot("terms-Artikülasyon")
     @Test fun dersIfade() = lessonShot("terms-İfade")
     @Test fun dersYapisal() = lessonShot("terms-Yapısal İşaretler")
+
+    // MARK: Karşılama ve hesap (iOS testKarsilama; Ayarlar › Hesap)
+
+    private fun welcome(name: String, mode: ThemeMode, taps: List<String> = emptyList()) =
+        stepsShot(name, "karsilama", mode, taps, account = true)
+
+    @Test fun karsilama() = welcome("karsilama", ThemeMode.dark)
+    @Test fun karsilamaAcik() = welcome("karsilama", ThemeMode.light)
+    @Test fun karsilamaGizlilik() = welcome("karsilama-gizlilik", ThemeMode.dark, listOf("Gizlilik Politikası"))
+    @Test fun karsilamaMisafir() = welcome("karsilama-misafir", ThemeMode.dark, listOf("Misafir olarak devam et"))
+    @Test fun karsilamaMisafirGeri() = welcome("karsilama-misafir-geri", ThemeMode.dark, listOf("Misafir olarak devam et", "⟵"))
+    @Test fun ayarlarHesap() = stepsShot("ayarlar-hesap", "profil", ThemeMode.dark, toSettings, account = true)
+    @Test fun hesapAc() = stepsShot("hesap-ac", "profil", ThemeMode.dark, toSettings + "Hesap aç", account = true)
+    @Test fun hesapAcAcik() = stepsShot("hesap-ac", "profil", ThemeMode.light, toSettings + "Hesap aç", account = true)
 
     // MARK: Oyunlar, akor turu, düello, Ritmi Tut (iOS testOyunlar, testOyunSonuclari, testAkor, testRitmiTut)
 

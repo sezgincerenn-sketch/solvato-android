@@ -47,7 +47,7 @@ import com.solvato.app.screens.DailyGameScreen
 import com.solvato.app.screens.GameResultScreen
 import com.solvato.app.screens.GamesListScreen
 import com.solvato.app.screens.LessonScreen
-import com.solvato.app.screens.PlaceholderScreen
+import com.solvato.app.screens.ContactScreen
 import com.solvato.app.screens.RhythmTapScreen
 import com.solvato.app.screens.StudyScreen
 import com.solvato.app.screens.CelebrationView
@@ -57,6 +57,8 @@ import com.solvato.app.screens.NotesSettingsScreen
 import com.solvato.app.screens.ProfileScreen
 import com.solvato.app.screens.SettingsScreen
 import com.solvato.app.screens.TeacherScreen
+import com.solvato.app.ui.rememberAnnouncer
+import com.solvato.app.ui.ToastView
 import com.solvato.app.ui.SettingsGear
 import com.solvato.app.screens.LegalPage
 import com.solvato.app.screens.LegalScreen
@@ -133,6 +135,12 @@ fun AppRoot() {
         }
     }
 
+    // Güncellemeyle gelen kullanıcıya kullanım verisi bildirimi: Ana sayfada, ipuçları bittikten sonra, bir kez
+    val analytics = LocalAnalytics.current
+    val announcer = rememberAnnouncer()
+    val noticeReady = analytics?.needsNotice == true && v == AppView.home && !model.overlayOpen && model.settings.coachDone
+    LaunchedEffect(noticeReady) { if (noticeReady) analytics?.showNotice(announcer::post) }
+
     // Sistem geri: Ana sayfada (kutlama yokken) dinleyici kapalı, sistem uygulamadan çıkar
     val handlesBack = !(v == AppView.home && model.celebrate == null) && !model.showSplash
     BackHandler(enabled = handlesBack) {
@@ -173,6 +181,7 @@ fun AppRoot() {
                 OnboardingScreen(model) { model.finishOnboarding(it) }
             }
             if (model.showSplash) SplashScreen { model.showSplash = false }
+            analytics?.let { ToastView(it.toast, multiline = true) }
         }
     }
 }
@@ -301,6 +310,6 @@ private fun Screen(model: AppModel, v: AppView) {
         AppView.gameDaily -> TabletColumn { DailyGameScreen(model) }
         AppView.gameChallenge -> TabletColumn { ChallengeGameScreen(model) }
         AppView.gameresult -> TabletColumn { GameResultScreen(model) }
-        else -> TabletColumn { PlaceholderScreen(model, v) }
+        AppView.contact -> TabletColumn { ContactScreen(model) }
     }
 }

@@ -4,9 +4,16 @@
 // noktaları ve "Atla". "Ben öğretmenim" seçilirse sorudan sonra biter, öğretmen kodu ekranı açılır. Adım sırası ve
 // metinler core OnboardingFlow'da. Girişteki gizlilik onayı işaretlenmeden "Başla" ve "Atla" çalışmaz; kutu kaydırılan
 // içeriğin dışında, "Başla"nın üstünde durur. Sistem geri tuşu bir önceki adıma döner; ilk adımda uygulamadan çıkar.
-// Karşılama ekranı (Misafir / Google) hesapla birlikte A5'te gelir: hesap kapalıyken (AccountConfig) zaten görünmez.
+// Hesap açıkken tanıtımdan önce karşılama ekranı (Misafir / Google; AccountWelcome): Misafir ya da yeni hesap tanıtımı
+// başlatır, var olan hesaba giriş tanıtımı atlar. Tanıtımın ilk adımında sistem geri karşılamaya döner.
 // Hatırlatma bildirimi de A5'te: o zamana kadar seçilen saat kaydedilir, bildirim kurulmaz.
 package com.solvato.app.screens
+
+import com.solvato.app.account.AccountChoice
+import com.solvato.app.account.AccountChoiceMode
+import com.solvato.app.account.AccountService
+import com.solvato.app.account.LocalAccount
+import com.solvato.core.AccountWelcome
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -53,7 +60,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -72,7 +78,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.solvato.app.AnalyticsStore
+import com.solvato.app.LocalAnalytics
+import com.solvato.app.isEnabled
 import com.solvato.app.Haptics
 import com.solvato.app.Sound
 import com.solvato.app.design.AppText
@@ -98,7 +105,6 @@ import com.solvato.app.ui.SolfiePose
 import com.solvato.app.ui.SolfieSays
 import com.solvato.app.ui.TimeRow
 import com.solvato.app.ui.ToggleRow
-import com.solvato.app.ui.isTablet
 import com.solvato.app.ui.plainClick
 import com.solvato.app.ui.reduceMotion
 import com.solvato.app.ui.rounded
@@ -147,8 +153,6 @@ private val clefs = listOf(ClefChoice.treble to "Sol", ClefChoice.bass to "Fa", 
 fun OnboardingScreen(model: AppModel, onDone: (OnboardingEnd) -> Unit) {
     observedModel()
     val reduce = reduceMotion()
-    val context = LocalContext.current
-    val tablet = isTablet()
     var step by rememberSaveable { mutableStateOf(OnboardingStep.intro) }
     var level by rememberSaveable { mutableIntStateOf(0) }
     var goal by rememberSaveable { mutableIntStateOf(10) }
@@ -159,7 +163,8 @@ fun OnboardingScreen(model: AppModel, onDone: (OnboardingEnd) -> Unit) {
     var clef by rememberSaveable { mutableStateOf(ClefChoice.treble) }
     var role by rememberSaveable { mutableStateOf(OnboardingFlow.initialRole(model.settings)) }
     /** Gizlilik kartındaki anahtar (değişince hemen kaydedilir) */
-    var share by remember { mutableStateOf(AnalyticsStore.enabled(model)) }
+    val analytics = LocalAnalytics.current
+    var share by remember { mutableStateOf(analytics.isEnabled(model)) }
     /** Girişteki gizlilik onayı (işaretlendiği gün AppModel'de saklanır) */
     var accepted by remember { mutableStateOf(model.privacyAccepted) }
     var showPrivacy by remember { mutableStateOf(false) }
@@ -174,10 +179,47 @@ fun OnboardingScreen(model: AppModel, onDone: (OnboardingEnd) -> Unit) {
         if (n != null) go(n) else onDone(if (role == TeacherRole.teacher) OnboardingEnd.teacher else OnboardingEnd.done)
     }
 
+    // Karşılama (hesap açık, girişsiz, tanıtım ve karşılama daha önce bitmemiş)
+    val account = LocalAccount.current?.takeIf { it.enabled }
+    val hadWelcome = rememberSaveable { account != null && AccountWelcome.shows(true, account.isSignedIn, model.settings) }
+    var welcome by rememberSaveable { mutableStateOf(hadWelcome) }
+
+    /** Misafir seçildi, 13 yaş altı "Tamam" ya da hesap açıldı: karşılama bir daha çıkmaz, tanıtım başlar */
+    fun closeWelcome() {
+        model.editSettings { it.welcomeDone = true }
+        welcome = false
+    }
+
+    if (welcome && account != null) {
+        Box(
+            Modifier.fillMaxSize().background(ThemeColor.bg.color).blockTouches()
+                .semantics { paneTitle = AccountText.welcomeTitle },
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Box(
+                Modifier.widthIn(max = Metrics.tabletColumn.dp).fillMaxSize().safeDrawingPadding()
+                    .padding(top = Space.s5.dp, start = Space.s5.dp, end = Space.s5.dp, bottom = Space.s6.dp),
+            ) {
+                AccountChoice(model, account, AccountChoiceMode.welcome, onGuest = ::closeWelcome) { out ->
+                    if (out == AccountService.Outcome.SignedIn) {
+                        // Var olan hesap: ilerleme ve ayarlar geldi, tanıtım atlanır
+                        onDone(OnboardingEnd.done)
+                    } else {
+                        // Yeni hesap açıldı: "Adın" kutusunda Google'ın verdiği ad (değiştirilebilir)
+                        account.takeSuggestedName()?.let { name = it }
+                        closeWelcome()
+                    }
+                }
+            }
+        }
+        return
+    }
+
     // Huni: her gösterilen adım (analitik.md)
     LaunchedEffect(step) { model.track(AnalyticsEvent.OnboardingStepEvent(step)) }
-    // Sistem geri: bir önceki adım; ilk adımda dinleyici kapalı (karşılama yokken uygulamadan çıkar)
+    // Sistem geri: bir önceki adım; ilk adımda karşılamaya (gösterildiyse), yoksa dinleyici kapalı (uygulamadan çıkar)
     BackHandler(enabled = OnboardingFlow.showsBack(step)) { go(OnboardingFlow.back(step)) }
+    BackHandler(enabled = !OnboardingFlow.showsBack(step) && hadWelcome) { welcome = true }
 
     Box(
         Modifier.fillMaxSize()
@@ -235,7 +277,7 @@ fun OnboardingScreen(model: AppModel, onDone: (OnboardingEnd) -> Unit) {
                             remind, { remind = !remind }, hour, minute, { h, m -> hour = h; minute = m },
                             share, {
                                 share = !share
-                                AnalyticsStore.setEnabled(context, model, share, tablet)
+                                analytics?.setSharing(share)
                             },
                         ) {
                             model.editSettings {
@@ -456,27 +498,6 @@ private fun Consent(accepted: Boolean, onAccept: () -> Unit, onPrivacy: () -> Un
                 OnboardingFlow.consentLink + " ›", Modifier.clearAndSetSemantics { },
                 style = AppText.ui(FontSize.sm, FontWeight.semibold), color = ThemeColor.violetText.color,
             )
-        }
-    }
-}
-
-/** Gizlilik metni: tam ekran pencere, üstte "Kapat"; sistem geri de kapatır */
-@Composable
-private fun PrivacySheet(model: AppModel, onClose: () -> Unit) {
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(ThemeColor.bg.color).safeDrawingPadding()) {
-            Box(Modifier.fillMaxWidth().heightIn(min = Touch.min.dp).padding(horizontal = Space.s4.dp)) {
-                Text(
-                    "Gizlilik", Modifier.align(Alignment.Center).semantics { heading() },
-                    style = AppText.ui(FontSize.md, FontWeight.bold), color = ThemeColor.text.color,
-                )
-                Text(
-                    AccountText.close,
-                    Modifier.align(Alignment.CenterEnd).plainClick(onClick = onClose).padding(vertical = Space.s2_5.dp),
-                    style = AppText.ui(FontSize.md, FontWeight.semibold), color = ThemeColor.violetText.color,
-                )
-            }
-            Box(Modifier.weight(1f)) { LegalScreen(model, LegalPage.privacy) }
         }
     }
 }
