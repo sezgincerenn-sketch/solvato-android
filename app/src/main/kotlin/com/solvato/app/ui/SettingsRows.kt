@@ -7,6 +7,10 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.semantics.selected
+import com.solvato.app.design.tracking
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -50,6 +55,7 @@ import com.solvato.core.FontSize
 import com.solvato.core.FontWeight
 import com.solvato.core.PaletteColor
 import com.solvato.core.SettingsText
+import com.solvato.core.Radius
 import com.solvato.core.Space
 import com.solvato.core.ThemeColor
 
@@ -73,22 +79,25 @@ private object RowMetrics {
     const val minHeight = 50.0
 }
 
-/** Başlık + sağda değer ve "›"; dokunulabilir satırların ortak görünümü */
+/** Başlık + sağda değer ve "›"; değer en çok satırın yarısı, uzunsa sondan kısalır */
 @Composable
 private fun ValueRowLabel(title: String, sub: String?, value: String?, modifier: Modifier) {
-    Row(
-        modifier.fillMaxWidth().heightIn(min = RowMetrics.minHeight.dp).padding(vertical = Space.s3.dp, horizontal = Space.s3_5.dp),
-        horizontalArrangement = Arrangement.spacedBy(Space.s2_5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowTitle(title, sub, Modifier.weight(1f))
-        if (value != null) {
-            Text(
-                value, Modifier.weight(1f, fill = false), style = AppText.ui(FontSize.md).copy(fontFeatureSettings = "tnum"),
-                color = ThemeColor.textMuted.color, maxLines = 1, softWrap = false,
-            )
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+        val half = maxWidth / 2
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = RowMetrics.minHeight.dp).padding(vertical = Space.s3.dp, horizontal = Space.s3_5.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.s2_5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RowTitle(title, sub, Modifier.weight(1f))
+            if (value != null) {
+                Text(
+                    value, Modifier.widthIn(max = half), style = AppText.ui(FontSize.md).copy(fontFeatureSettings = "tnum"),
+                    color = ThemeColor.textMuted.color, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+            Text("›", style = AppText.ui(FontSize.lg), color = ThemeColor.textSubtle.color)
         }
-        Text("›", style = AppText.ui(FontSize.lg), color = ThemeColor.textSubtle.color)
     }
 }
 
@@ -167,6 +176,112 @@ fun ToggleRow(title: String, sub: String? = null, on: Boolean, onClick: () -> Un
         Box(Modifier.size(width = 52.dp, height = 32.dp).background(track, CircleShape)) {
             // ölçekten değil: düğme 26, pay 3 (iOS)
             Box(Modifier.offset(x = knob, y = 3.dp).size(26.dp).background(PaletteColor.white.color, CircleShape))
+        }
+    }
+}
+
+/** Mor, büyük harfli grup adı ve altında kart; satırlar arasına `SettingsDivider` konur */
+@Composable
+fun SettingsGroup(title: String, content: @Composable () -> Unit) {
+    Column(Modifier.padding(top = Space.s5.dp), verticalArrangement = Arrangement.spacedBy(Space.s1_5.dp)) {
+        SectionLabel(title)
+        AppCard(padding = 0.0) { Column { content() } }
+    }
+}
+
+/** Grup adı: mor, büyük harf, harf aralıklı ("SIK SORULANLAR") */
+@Composable
+fun SectionLabel(title: String, modifier: Modifier = Modifier) {
+    Text(
+        title.uppercase(java.util.Locale.forLanguageTag("tr")),
+        modifier.padding(horizontal = Space.s1.dp).semantics { heading() },
+        style = AppText.ui(FontSize.xs, FontWeight.bold).tracking(0.08),
+        color = ThemeColor.violetText.color,
+    )
+}
+
+/** Başka ekran açan satır ("Gizlilik ›") */
+@Composable
+fun LinkRow(title: String, sub: String? = null, value: String? = null, onClick: () -> Unit) {
+    ValueRowLabel(
+        title, sub, value,
+        Modifier.plainClick(onClick = onClick).clearAndSetSemantics {
+            contentDescription = title
+            if (value != null) stateDescription = value
+            role = Role.Button
+            onClick { onClick(); true }
+        },
+    )
+}
+
+/**
+ * Seçim penceresi açan satır ("Günlük hedef  10 soru ›"): alt sayfada seçenek kartları; seçilince ayar hemen değişir ve
+ * pencere kapanır. `autoOpen` true ise ekran açılınca pencere kendiliğinden açılır ve `onAutoOpened` çağrılır (Ana
+ * sayfadaki seviye kartı; kullanici-testi-revize-2.md §3).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> ChoiceRow(
+    title: String,
+    value: T,
+    options: List<Triple<T, String, String?>>,
+    sub: String? = null,
+    autoOpen: Boolean = false,
+    onAutoOpened: () -> Unit = {},
+    onChange: (T) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val current = options.firstOrNull { it.first == value }?.second ?: ""
+    androidx.compose.runtime.LaunchedEffect(autoOpen) {
+        if (!autoOpen) return@LaunchedEffect
+        // Gezinme geçişi bitince açılır; istek her durumda tüketilir
+        kotlinx.coroutines.delay(450)
+        open = true
+        onAutoOpened()
+    }
+    ValueRowLabel(
+        title, sub, current,
+        Modifier.plainClick { open = true }.clearAndSetSemantics {
+            contentDescription = title
+            stateDescription = current
+            role = Role.Button
+            onClick { open = true; true }
+        },
+    )
+    if (open) {
+        val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(onDismissRequest = { open = false }, sheetState = sheet, containerColor = ThemeColor.bg.color) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = Space.s4.dp, end = Space.s4.dp, bottom = Space.s4.dp),
+                verticalArrangement = Arrangement.spacedBy(Space.s2.dp),
+            ) {
+                Text(
+                    title, Modifier.padding(bottom = Space.s1.dp).semantics { heading() },
+                    style = AppText.ui(FontSize.lg, FontWeight.bold), color = ThemeColor.text.color,
+                )
+                for ((v, label, s) in options) {
+                    val on = v == value
+                    val shape = rounded(Radius.md)
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .plainClick {
+                                open = false
+                                if (v != value) onChange(v)
+                            }
+                            .semantics(mergeDescendants = true) { selected = on }
+                            .background(ThemeColor.fill.color, shape)
+                            .border(if (on) Hairline * 2 else Hairline, if (on) PaletteColor.violet600.color else ThemeColor.border.color, shape)
+                            .padding(vertical = Space.s3.dp, horizontal = Space.s3_5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.s2_5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(label, style = AppText.ui(FontSize.md, FontWeight.semibold), color = ThemeColor.text.color)
+                        if (s != null) Text(s, style = AppText.ui(FontSize.sm), color = ThemeColor.textMuted.color)
+                        Spacer(Modifier.weight(1f))
+                        if (on) Text("✓", style = AppText.ui(FontSize.md, FontWeight.heavy), color = ThemeColor.violetText.color)
+                    }
+                }
+            }
         }
     }
 }

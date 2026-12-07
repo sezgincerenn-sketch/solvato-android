@@ -43,6 +43,12 @@ import com.solvato.app.design.color
 import com.solvato.app.screens.PlaceholderScreen
 import com.solvato.app.screens.CelebrationView
 import com.solvato.app.screens.HomeScreen
+import com.solvato.app.screens.HelpScreen
+import com.solvato.app.screens.NotesSettingsScreen
+import com.solvato.app.screens.ProfileScreen
+import com.solvato.app.screens.SettingsScreen
+import com.solvato.app.screens.TeacherScreen
+import com.solvato.app.ui.SettingsGear
 import com.solvato.app.screens.LegalPage
 import com.solvato.app.screens.LegalScreen
 import com.solvato.app.screens.OnboardingScreen
@@ -186,7 +192,12 @@ private fun TabsLayer(model: AppModel, v: AppView, tablet: Boolean) {
 private fun TabRoot(model: AppModel, v: AppView) {
     observedModel() // değişince yeniden çizilsin (aynı model nesnesi parametre olarak atlanır)
     Column(Modifier.fillMaxSize()) {
-        if (v != AppView.home) LargeTitle(v.title)
+        // Profil: Ayarlar yalnız başlığın sağındaki dişliden (gezinme.md R20)
+        if (v == AppView.profile) {
+            LargeTitle(v.title) { SettingsGear { model.go(AppView.settings) } }
+        } else if (v != AppView.home) {
+            LargeTitle(v.title)
+        }
         Box(Modifier.weight(1f)) { Screen(model, v) }
     }
 }
@@ -253,6 +264,11 @@ private fun Screen(model: AppModel, v: AppView) {
         AppView.result -> TabletColumn { ResultScreen(model) }
         AppView.home -> TabletColumn { HomeScreen(model) }
         AppView.privacy -> TabletColumn { LegalScreen(model, LegalPage.privacy) }
+        AppView.profile -> TabletColumn { ProfileScreen(model) }
+        AppView.settings -> TabletColumn { SettingsScreen(model) }
+        AppView.notes -> TabletColumn { NotesSettingsScreen(model) }
+        AppView.help -> TabletColumn { HelpScreen(model) }
+        AppView.teacher -> TabletColumn { TeacherScreen(model) }
         AppView.licenses -> TabletColumn { LegalScreen(model, LegalPage.licenses) }
         AppView.dashboard, AppView.chordquiz, AppView.duel -> PlaceholderScreen(model, v)
         else -> TabletColumn { PlaceholderScreen(model, v) }

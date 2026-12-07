@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -68,10 +69,6 @@ abstract class EkranTest {
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
     }
 
-    @Test fun profil() = shot("profil", ThemeMode.dark) { go(AppView.profile) }
-    /** Gezinme çizimden sonra: ekran modelin değişikliğini izliyor mu */
-    @Test fun ayarlar() = shot("ayarlar", ThemeMode.dark, after = { go(AppView.profile); go(AppView.settings) })
-    @Test fun ayarlarAcik() = shot("ayarlar", ThemeMode.light) { go(AppView.profile); go(AppView.settings) }
 
     // MARK: Soru turu (iOS ScreenshotTests.quizSteps: aynı senaryo, aynı adımlar; ana sayfa yazılana dek tur doğrudan açılır)
 
@@ -207,9 +204,16 @@ abstract class EkranTest {
      * Tanıtım: boş kayıt, tanıtım açık ("tanitim-1-merhaba"). Adımlar: "+1.4" bekle (deneme kendiliğinden geçer), "^"
      * yukarı kaydır, "Do tuşu" klavyede o tuş, gerisi etiketi o sözle başlayan öğeye dokunuş.
      */
-    private fun tourShot(name: String, mode: ThemeMode, taps: List<String>, settle: Int = 20) {
+    private fun tourShot(name: String, mode: ThemeMode, taps: List<String>, settle: Int = 20) =
+        stepsShot(name, "tanitim-1-merhaba", mode, taps, settle)
+
+    /**
+     * Senaryoyu açar, adımları yapar, görüntüyü kaydeder. Adımlar: "+1.4" bekle, "^" yukarı kaydır, "=Ad" tam bu adlı öğe,
+     * "⌨metin" odaktaki kutuya yaz, "Do tuşu" klavyede o tuş, gerisi etiketi o sözle başlayan basılabilir öğe.
+     */
+    private fun stepsShot(name: String, scenarioName: String, mode: ThemeMode, taps: List<String>, settle: Int = 20) {
         AudioOutput.disabled = true
-        val m = scenario("tanitim-1-merhaba")
+        val m = scenario(scenarioName)
         val state = ModelState(m)
         rule.mainClock.autoAdvance = false
         rule.setContent {
@@ -228,6 +232,10 @@ abstract class EkranTest {
                 t == "^" -> {
                     rule.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.2f) }
                     frames(30)
+                }
+                t.startsWith("⌨") -> {
+                    rule.onNode(androidx.compose.ui.test.isFocused()).performTextInput(t.drop(1))
+                    frames(10)
                 }
                 t.startsWith("=") -> {
                     rule.onNode(hasContentDescription(t.drop(1)) and hasClickAction()).performClick()
@@ -294,6 +302,44 @@ abstract class EkranTest {
 
     @Test fun acilis() = splashShot(ThemeMode.dark)
     @Test fun acilisAcik() = splashShot(ThemeMode.light)
+
+    // MARK: Profil, Ayarlar, öğretmen kodu, Yardım, Gizlilik (iOS profileShots, teacherLegalShots)
+
+    private fun both(name: String, scenarioName: String, taps: List<String>, settle: Int = 20) {
+        stepsShot(name, scenarioName, ThemeMode.dark, taps, settle)
+    }
+
+    private val six = List(6) { "^" }
+    private val toSettings = listOf("Profil", "Ayarlar")
+
+    @Test fun profilEkrani() = both("profil", "profil", listOf("Profil"))
+    @Test fun profilAcik() = stepsShot("profil", "profil", ThemeMode.light, listOf("Profil"))
+    @Test fun profilAlt() = both("profil-alt", "profil-alt", listOf("Profil") + six)
+    @Test fun ayarlarEkrani() = both("ayarlar", "ayarlar", toSettings)
+    @Test fun ayarlarEkraniAcik() = stepsShot("ayarlar", "ayarlar", ThemeMode.light, toSettings)
+    @Test fun ayarlarAlt() = both("ayarlar-alt", "ayarlar", toSettings + six)
+    @Test fun ayarlarPencere() = both("ayarlar-pencere", "ayarlar", toSettings + "Günlük hedef", settle = 40)
+    @Test fun ayarlarNotalar() = both("ayarlar-notalar", "ayarlar", toSettings + "Çalışılacak notalar")
+    @Test fun ayarlarSifirla() = both("ayarlar-sifirla", "ayarlar", toSettings + six + "İlerlemeyi sıfırla")
+    @Test fun seviyeKarti() = both("seviye-karti", "ayarlar", listOf("Seviye:"), settle = 60)
+    @Test fun ogretmenKodu() = both("ogretmen-kodu", "ogretmen-kodu", listOf("Profil", "Öğretmen kodu"))
+    @Test fun ogretmenKoduAcik() = stepsShot("ogretmen-kodu", "ogretmen-kodu", ThemeMode.light, listOf("Profil", "Öğretmen kodu"))
+    @Test fun ogretmenKoduAlt() = both("ogretmen-kodu-alt", "ogretmen-kodu-alt", listOf("Profil", "Öğretmen kodu") + six)
+    @Test fun ogretmenKoduHata() =
+        both("ogretmen-kodu-hata", "ogretmen-kodu-hata", listOf("Profil", "Öğretmen kodu", "=Öğretmen kodu", "⌨ABCDEF", "Uygula"))
+    @Test fun ogretmenKoduUygulandi() {
+        val code = com.solvato.core.TeacherCode.encode(com.solvato.core.TeacherFlow.initialSetup(scenario("ogretmen-kodu-uygulandi").settings))
+        both(
+            "ogretmen-kodu-uygulandi", "ogretmen-kodu-uygulandi",
+            listOf("Profil", "Öğretmen kodu", "=Öğretmen kodu", "⌨" + code.replace("-", ""), "Uygula"),
+        )
+    }
+    @Test fun ogretmenKoduHazirla() = tourShot("ogretmen-kodu-hazirla", ThemeMode.dark, tries + listOf("Ben öğretmenim", "Devam"))
+    @Test fun ogretmenKoduGir() = tourShot("ogretmen-kodu-gir", ThemeMode.dark, tries + listOf("Ben öğretmenim", "Devam", "Öğrenci misin?"))
+    @Test fun gizlilik() = both("gizlilik", "gizlilik", toSettings + six + "Gizlilik")
+    @Test fun lisanslar() = both("lisanslar", "lisanslar", toSettings + six + "Lisanslar")
+    @Test fun yardim() = both("yardim", "gizlilik", toSettings + six + "Yardım ve destek")
+    @Test fun yardimAcik() = both("yardim-acik", "gizlilik", toSettings + six + listOf("Yardım ve destek", "Seviyem nasıl yükselir?"))
 
     @Test fun sonuc() = resultShot("sonuc", ThemeMode.dark)
     @Test fun sonucAcik() = resultShot("sonuc", ThemeMode.light)

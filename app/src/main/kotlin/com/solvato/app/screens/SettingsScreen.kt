@@ -1,0 +1,216 @@
+// Ayarlar (iOS Screens/SettingsScreen.swift; ayarlar.md): Çalışma (hedef, seviye, anahtar, çalışılacak notalar), Sorular
+// (cevap yöntemi, tuş isimleri, zaman yarışı), Ses ve bildirim (ses, titreşim, hatırlatma ve saati), Diğer (tema, kullanım
+// verisi, tanıtım, yardım, gizlilik, lisanslar); en altta İlerlemeyi sıfırla ve sürüm. Değerli satıra dokununca alt
+// sayfada seçim. Yazılar core SettingsText'te. Hesap grubu (en üstte) ve hatırlatma bildiriminin kurulması A5'te
+// (hesap, hatırlatıcı); o zamana kadar hatırlatma anahtarı yalnız ayarı değiştirir.
+// Aynı dosyada: Ayarlar › Çalışılacak notalar ekranı ve nota seçici (NotesPicker, öğretmen kodu ekranı da kullanır).
+package com.solvato.app.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.solvato.app.AnalyticsStore
+import com.solvato.app.design.AppText
+import com.solvato.app.design.color
+import com.solvato.app.design.lineHeight
+import com.solvato.app.design.opacity
+import com.solvato.app.observedModel
+import com.solvato.app.ui.Chip
+import com.solvato.app.ui.ChoiceRow
+import com.solvato.app.ui.Hairline
+import com.solvato.app.ui.LinkRow
+import com.solvato.app.ui.Segmented
+import com.solvato.app.ui.SegmentedSize
+import com.solvato.app.ui.SettingsDivider
+import com.solvato.app.ui.SettingsGroup
+import com.solvato.app.ui.TimeRow
+import com.solvato.app.ui.ToggleRow
+import com.solvato.app.ui.isTablet
+import com.solvato.app.ui.plainClick
+import com.solvato.app.ui.rememberMemoryScroll
+import com.solvato.app.ui.rounded
+import com.solvato.core.AccountText
+import com.solvato.core.AnalyticsText
+import com.solvato.core.AppModel
+import com.solvato.core.AppView
+import com.solvato.core.FontSize
+import com.solvato.core.FontWeight
+import com.solvato.core.HelpContent
+import com.solvato.core.PaletteColor
+import com.solvato.core.Radius
+import com.solvato.core.SettingsText
+import com.solvato.core.Space
+import com.solvato.core.ThemeColor
+import com.solvato.core.allNotes
+
+@Composable
+fun SettingsScreen(model: AppModel) {
+    observedModel()
+    val s = model.settings
+    val context = LocalContext.current
+    val tablet = isTablet()
+    var share by remember { mutableStateOf(AnalyticsStore.enabled(model)) }
+    var confirmReset by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxSize()
+            .verticalScroll(rememberMemoryScroll(model, AppView.settings))
+            .padding(start = Space.s5.dp, end = Space.s5.dp, top = Space.s2.dp, bottom = Space.s8.dp),
+    ) {
+        SettingsGroup("Çalışma") {
+            ChoiceRow(
+                "Günlük hedef", s.dailyGoal,
+                SettingsText.goalOptions.map { Triple(it.value, SettingsText.goalValue(it.value), it.label) },
+            ) { v -> model.editSettings { it.dailyGoal = v } }
+            SettingsDivider()
+            ChoiceRow(
+                "Seviye", s.level, SettingsText.levelOptions.map { Triple(it.value, it.label, null) },
+                sub = SettingsText.levelSub(s),
+                // Ana sayfadaki seviye kartından gelindiyse pencere açık gelir (kullanici-testi-revize-2.md §3)
+                autoOpen = model.levelPickerRequested,
+                onAutoOpened = { model.levelPickerRequested = false },
+            ) { l -> model.editSettings { SettingsText.setLevel(l, it) } }
+            SettingsDivider()
+            ChoiceRow("Anahtar", s.clef, SettingsText.clefOptions.map { Triple(it.value, it.label, null) }) { c ->
+                model.editSettings { it.clef = c }
+            }
+            SettingsDivider()
+            LinkRow("Çalışılacak notalar", value = SettingsText.notesValue(s.notes)) { model.go(AppView.notes) }
+        }
+        SettingsGroup("Sorular") {
+            ChoiceRow("Cevap yöntemi", s.inputMode, SettingsText.inputOptions.map { Triple(it.value, it.label, null) }) { m ->
+                model.editSettings { it.inputMode = m }
+            }
+            SettingsDivider()
+            ToggleRow("Tuş isimlerini göster", on = s.keyLabels) { model.editSettings { it.keyLabels = !it.keyLabels } }
+            SettingsDivider()
+            ToggleRow("Zaman yarışı", on = s.timer) { model.editSettings { it.timer = !it.timer } }
+        }
+        SettingsGroup("Ses ve bildirim") {
+            ToggleRow("Ses", on = s.soundKeys) { model.editSettings { it.soundKeys = !it.soundKeys } }
+            SettingsDivider()
+            ToggleRow("Titreşim", on = s.haptics) { model.editSettings { it.haptics = !it.haptics } }
+            SettingsDivider()
+            ToggleRow("Günlük hatırlatma", on = s.reminder) { model.editSettings { it.reminder = !it.reminder } }
+            if (s.reminder) {
+                SettingsDivider()
+                TimeRow("Hatırlatma saati", s.reminderHour, s.reminderMinute) { h, m ->
+                    model.editSettings {
+                        it.reminderHour = h
+                        it.reminderMinute = m
+                    }
+                }
+            }
+        }
+        SettingsGroup("Diğer") {
+            ChoiceRow("Tema", model.themeMode, SettingsText.themeOptions.map { Triple(it.value, it.label, null) }) { model.themeMode = it }
+            SettingsDivider()
+            // Kapatınca bekleyen olaylar ve cihaz kimliği silinir; açınca yeni kimlik (analitik.md)
+            ToggleRow(AnalyticsText.settingsRow, AnalyticsText.settingsSub, share) {
+                share = !share
+                AnalyticsStore.setEnabled(context, model, share, tablet)
+            }
+            SettingsDivider()
+            LinkRow("Tanıtımı tekrar göster") { model.showTutorial() }
+            SettingsDivider()
+            LinkRow(HelpContent.title) { model.go(AppView.help) }
+            SettingsDivider()
+            LinkRow("Gizlilik") { model.go(AppView.privacy) }
+            SettingsDivider()
+            LinkRow("Lisanslar") { model.go(AppView.licenses) }
+        }
+        Box(Modifier.padding(top = Space.s4.dp)) {
+            ResetArea(confirmReset, { confirmReset = it }) { model.resetProgress() }
+        }
+        Text(
+            "Sürüm 1.0", Modifier.fillMaxWidth().padding(top = Space.s2_5.dp),
+            style = AppText.ui(FontSize.sm), color = ThemeColor.textSubtle.color, textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** "İlerlemeyi sıfırla" ve onayı (Vazgeç / Sıfırla) */
+@Composable
+private fun ResetArea(confirm: Boolean, onConfirm: (Boolean) -> Unit, onReset: () -> Unit) {
+    if (!confirm) {
+        Text(
+            "İlerlemeyi sıfırla",
+            Modifier.fillMaxWidth().plainClick { onConfirm(true) }.padding(Space.s3_5.dp),
+            style = AppText.ui(FontSize.md, FontWeight.semibold), color = ThemeColor.redText.color, textAlign = TextAlign.Center,
+        )
+        return
+    }
+    val shape = rounded(Radius.md)
+    Column(
+        Modifier.fillMaxWidth()
+            .background(PaletteColor.red500.opacity(0.08), shape)
+            .border(Hairline, PaletteColor.red500.opacity(0.25), shape)
+            .padding(Space.s3_5.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.s3.dp),
+    ) {
+        // Hesap A5'te: o zamana kadar giriş yapılmamış uyarısı
+        Text(AccountText.resetWarning(false), style = AppText.ui(FontSize.md), color = ThemeColor.redText.color)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s2_5.dp)) {
+            Text(
+                "Vazgeç",
+                Modifier.weight(1f).plainClick { onConfirm(false) }
+                    .background(ThemeColor.fillStrong.color, shape).border(Hairline, ThemeColor.border.color, shape)
+                    .padding(Space.s3.dp),
+                style = AppText.ui(FontSize.sm, FontWeight.bold), color = ThemeColor.textSecondary.color, textAlign = TextAlign.Center,
+            )
+            Text(
+                "Sıfırla",
+                Modifier.weight(1f).plainClick {
+                    onConfirm(false)
+                    onReset()
+                }.background(PaletteColor.red600.color, shape).padding(Space.s3.dp),
+                style = AppText.ui(FontSize.sm, FontWeight.bold), color = PaletteColor.white.color, textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** Çalışılacak notalar: 7 nota düğmesi (en az 3 seçili) ve hazır seçimler (web NotesPicker) */
+@Composable
+fun NotesPicker(value: List<String>, onChange: (List<String>) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s2_5.dp)) {
+        Segmented(allNotes.map { it to it }, { it in value }, columns = 7, size = SegmentedSize.sm) {
+            onChange(SettingsText.toggleNote(it, value))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s2.dp)) {
+            for ((label, notes) in SettingsText.notePresets) Chip(label, selected = value == notes) { onChange(notes) }
+        }
+    }
+}
+
+/** Ayarlar › Çalışılacak notalar: seçim ayarlara hemen yazılır; altında bugünkü açıklama */
+@Composable
+fun NotesSettingsScreen(model: AppModel) {
+    observedModel()
+    val notes = model.settings.notes
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(start = Space.s5.dp, end = Space.s5.dp, top = Space.s2.dp, bottom = Space.s8.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.s4.dp),
+    ) {
+        NotesPicker(notes) { n -> model.editSettings { it.notes = n } }
+        Text(SettingsText.notesSummary(notes), style = AppText.ui(FontSize.sm).lineHeight(1.5), color = ThemeColor.textMuted.color)
+    }
+}

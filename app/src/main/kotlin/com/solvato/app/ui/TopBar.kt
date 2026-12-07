@@ -37,16 +37,31 @@ import com.solvato.core.ThemeColor
 import com.solvato.core.Touch
 import com.solvato.core.Tracking
 
-/** Sekme kökünün büyük başlığı: sayfanın en üstünde, içerikle birlikte kayar */
+/** Sekme kökünün büyük başlığı: sayfanın en üstünde; `action` sağda (Profil'de Ayarlar dişlisi) */
 @Composable
-fun LargeTitle(title: String) {
-    Text(
-        title,
-        Modifier.fillMaxWidth().padding(start = Space.s4.dp, end = Space.s4.dp, top = Space.s1.dp, bottom = Space.s2.dp)
-            .semantics { heading() },
-        style = AppText.ui(FontSize.largeTitle, FontWeight.heavy).tracking(Tracking.tight),
-        color = ThemeColor.text.color,
-    )
+fun LargeTitle(title: String, action: (@Composable () -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = Space.s4.dp, end = Space.s2.dp, top = Space.s1.dp, bottom = Space.s2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            Modifier.weight(1f).semantics { heading() },
+            style = AppText.ui(FontSize.largeTitle, FontWeight.heavy).tracking(Tracking.tight),
+            color = ThemeColor.text.color,
+        )
+        action?.invoke()
+    }
+}
+
+/** Ayarlar dişlisi (iOS çubuk düğmesi "gearshape"): mor, 44'lük dokunma alanı */
+@Composable
+fun SettingsGear(onClick: () -> Unit) {
+    val label = com.solvato.core.AccessibilityText.openSettings
+    Box(
+        Modifier.size(Touch.min.dp).plainClick(label = label, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(com.solvato.core.IconName.settings, ThemeColor.violetText.color, size = 24.0) }
 }
 
 /** Alt ekran çubuğu: geri düğmesi ("‹ önceki ekran") ve ortada başlık */

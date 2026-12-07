@@ -1,5 +1,6 @@
 // Seçim parçaları (iOS UI/Choice.swift, web src/ui/Choice.tsx): uygulamadaki "birini/birkaçını seç" düğmeleri.
 // Tek kural: seçili = mor dolgu + beyaz yazı; seçili değil = açık zemin + ince çerçeve.
+//   Chip         hap biçimi, tek satır (filtreler, hazır ayar)
 //   Segmented    eşit genişlikte düğme sırası (hedef, seviye, tema, ♯/♭)
 //   ChoiceCard   başlık + açıklama satırı olan büyük seçenek (tanıtım)
 package com.solvato.app.ui
@@ -62,13 +63,51 @@ private fun Modifier.choice(selected: Boolean, radius: Double, onClick: () -> Un
         .border(Hairline, c.border, shape)
 }
 
+/** Seçilebilir hap (web: en az 36 yükseklik, 8/12 iç boşluk) */
+@Composable
+fun Chip(title: String, selected: Boolean = false, onClick: () -> Unit) {
+    val c = choiceColors(selected)
+    Box(
+        Modifier
+            // ölçekten değil: hap en az 36 (web)
+            .defaultMinSize(minHeight = 36.dp)
+            .choice(selected, Radius.pill, onClick)
+            .padding(vertical = Space.s2.dp, horizontal = Space.s3.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, style = AppText.ui(FontSize.sm, FontWeight.semibold), color = c.foreground, maxLines = 1, softWrap = false)
+    }
+}
+
 enum class SegmentedSize { sm, md }
 
 /** Eşit genişlikte seçenek sırası (tek seçim) */
 @Composable
-fun <T> Segmented(value: T, options: List<Pair<T, String>>, size: SegmentedSize = SegmentedSize.md, onChange: (T) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s2.dp)) {
-        for ((v, label) in options) SegmentButton(label, v == value, size) { onChange(v) }
+fun <T> Segmented(value: T, options: List<Pair<T, String>>, size: SegmentedSize = SegmentedSize.md, onChange: (T) -> Unit) =
+    Segmented(options, { it == value }, size = size, onChange = onChange)
+
+/** Çoklu seçim; `columns` verilirse ızgara (web: grid, 6 aralık) */
+@Composable
+fun <T> Segmented(
+    options: List<Pair<T, String>>,
+    isSelected: (T) -> Boolean,
+    columns: Int? = null,
+    size: SegmentedSize = SegmentedSize.md,
+    onChange: (T) -> Unit,
+) {
+    if (columns == null) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s2.dp)) {
+            for ((v, label) in options) SegmentButton(label, isSelected(v), size) { onChange(v) }
+        }
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s1_5.dp)) {
+        for (row in options.chunked(columns)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s1_5.dp)) {
+                for ((v, label) in row) SegmentButton(label, isSelected(v), size) { onChange(v) }
+                repeat(columns - row.size) { Box(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
