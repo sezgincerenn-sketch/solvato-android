@@ -1,10 +1,13 @@
 // Dolgulu ve ince çerçeveli kutu (iOS: .background(RoundedRectangle.fill) + .overlay(strokeBorder 1)). Dersler, kartlar ve
-// iç kutular kullanır. Aynı dosyada etiketli düz düğme (labeledClick).
+// iç kutular kullanır. Aynı dosyada etiketli düz düğme (labeledClick) ve üst çubuğun gizlenmesi (NavBarState).
 package com.solvato.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -38,3 +41,8 @@ fun Modifier.labeledClick(label: String, onClick: () -> Unit): Modifier =
         role = Role.Button
         onClick { onClick(); true }
     }
+
+/** Üst çubuğun gizlenmesi (iOS .toolbar(.hidden)): akor düellosunda oyun ve sonuç ekranı çubuksuz */
+object NavBarState {
+    var hidden by mutableStateOf(false)
+}

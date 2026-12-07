@@ -158,6 +158,7 @@ private fun BeatBar(v: NoteValue) {
     // ölçekten değil: çubuk 8 (iOS)
     Box(Modifier.fillMaxWidth().height(8.dp).panel(PaletteColor.slate400.opacity(0.2), null, Radius.xs)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
+            // ölçekten değil: en kısa çubuk 4 (iOS)
             val w = maxOf(4.dp, maxWidth * (v.beats / 4).toFloat())
             Box(Modifier.width(w).fillMaxHeight().background(v.color.color, rounded(Radius.xs)))
         }

@@ -48,11 +48,13 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
   saat seçicisiyle, 24 saat — `SettingsDivider`), `Solfie`, `ScoreRing`, `Badges`, `Coachmark`, `Logo`, `GoalBar`.
 - `screens/`: `SplashScreen` (açılış animasyonu), `OnboardingScreen` (tanıtım; sistem geri bir önceki adıma),
   `HomeScreen`, `QuizScreen`, `ResultScreen` (+ kutlama), `LegalScreen` (Gizlilik, Lisanslar); A4: `ProfileScreen`,
-  `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`, `StudyScreen` (Öğren + `LessonScreen`);
+  `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`, `StudyScreen` (Öğren + `LessonScreen`),
+  `GamesScreen` (Oyunlar, Günün meydan okuması, Arkadaşına meydan oku, oyun sonucu), `ChordQuizScreen` (akor turu),
+  `ChordDuelScreen` (akor düellosu; oyunda üst çubuk `NavBarState` ile gizli), `RhythmTapScreen` (Ritmi Tut);
   `screens/lessons/` dersler (notalar, ezber, diyez-bemol, ritim, akorlar, terimler). Ortak: `Chip`, `SegmentTrack`,
   `ChoiceRow` / `LinkRow` / `SettingsGroup` (alt sayfada seçim), `CodeField`, `panel` / `labeledClick` (`ui/Panel.kt`).
-  `AnalyticsStore.kt`: kullanım verisi anahtarı (gönderim A5'te). `screens/PlaceholderScreen.kt`: geçici; kalan
-  ekranlar A4–A5'te geldikçe kalkar.
+  `AnalyticsStore.kt`: kullanım verisi anahtarı (gönderim A5'te). `screens/PlaceholderScreen.kt`: geçici; yalnız
+  A5 ekranları (Bize yaz) için kalır.
 
 Ekran görüntüleri: `./gradlew :app:testDebugUnitTest` (Robolectric + Roborazzi, `app/src/test/.../EkranlarTest.kt`)
 → `app/build/outputs/roborazzi/{telefon,tablet}/`. CI `main`e gönderimde `ekranlar` dalına koyar. Uygulamayı burada
@@ -83,7 +85,7 @@ harfe çevrilir).
 | A1  | `core`: SolvatoCore'un Kotlin'e taşınması, bütün testleri ve altın tablolar                             | bitti  |
 | A2  | Tasarım sistemi (token, yazı tipi, ortak parçalar), sekmeler ve gezinme, geri tuşu                      | bitti  |
 | A3  | Karşılama, tanıtım, Ana sayfa, soru turları, tur sonucu, kutlamalar, ses ve titreşim                    | bitti¹ |
-| A4  | Öğren, İlerleme, Profil, Ayarlar, oyunlar, Ritmi Tut, öğretmen kodu, paylaşım ve haftalık rapor         |        |
+| A4  | Öğren, İlerleme, Profil, Ayarlar, oyunlar, Ritmi Tut, öğretmen kodu, paylaşım ve haftalık rapor         | bitti  |
 | A5  | Hesap (Google) ve eşitleme, kullanım verisi, Bize yaz, hatırlatıcı, widget; sunucu ve panel değişikliği |        |
 | A6  | Tablet düzeni, TalkBack ve yazı boyutu denetimi, performans, iOS görüntüleriyle karşılaştırma           |        |
 | A7  | Play kaydı, görseller, veri güvenliği, kapalı test (12 kişi × 14 gün), yayın                            |        |

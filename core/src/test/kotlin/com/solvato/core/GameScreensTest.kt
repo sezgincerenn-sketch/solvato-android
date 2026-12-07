@@ -4,6 +4,7 @@ package com.solvato.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class GameScreensTest {
     @Test fun textsMatchWeb() {
@@ -73,6 +74,19 @@ class GameScreensTest {
  */
 class ScrollMemoryTest {
     private fun model() = AppModel(Persistence(FileStore(java.nio.file.Files.createTempDirectory("solvato-scroll").toFile())), seededRandom(3u))
+
+    @Test fun specialRoundsFollowLevel() {
+        val m = model()
+        m.editSettings { it.level = 3 }
+        // Akor turu effectiveChordLevel'la, Ritmi Tut genel seviyeyle (İleri: 4 kendi + 2 alt seviyeden ritim)
+        val chords = m.newChordRound()
+        assertEquals(m.settings.effectiveChordLevel, chords.level)
+        assertTrue(chords.questions.isNotEmpty())
+        val rhythm = m.newRhythmRound()
+        assertEquals(3, rhythm.level)
+        assertEquals(RhythmTap.roundLength, rhythm.patterns.size)
+        assertEquals("Ritmi Tut · 1/6", rhythm.header)
+    }
 
     @Test fun profileKeepsPlaceAfterSettings() {
         val m = model()

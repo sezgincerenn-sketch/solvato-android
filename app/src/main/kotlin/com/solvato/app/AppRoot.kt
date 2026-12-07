@@ -40,8 +40,15 @@ import com.solvato.app.design.AppTypeSize
 import com.solvato.app.design.LocalAppearance
 import com.solvato.app.design.TypeSizeLimit
 import com.solvato.app.design.color
+import com.solvato.app.screens.ChallengeGameScreen
+import com.solvato.app.screens.ChordDuelScreen
+import com.solvato.app.screens.ChordQuizScreen
+import com.solvato.app.screens.DailyGameScreen
+import com.solvato.app.screens.GameResultScreen
+import com.solvato.app.screens.GamesListScreen
 import com.solvato.app.screens.LessonScreen
 import com.solvato.app.screens.PlaceholderScreen
+import com.solvato.app.screens.RhythmTapScreen
 import com.solvato.app.screens.StudyScreen
 import com.solvato.app.screens.CelebrationView
 import com.solvato.app.screens.HomeScreen
@@ -243,7 +250,9 @@ private fun Pages(model: AppModel, tablet: Boolean) {
         }
         Column(Modifier.fillMaxSize().background(ThemeColor.bg.color)) {
             val backLabel = model.nav.backTarget.title.takeIf { it.isNotEmpty() }
-            NavBar(title(model, page.view), if (page.view == model.nav.current) backLabel else null) { model.systemBack() }
+            if (!(page.view == AppView.duel && com.solvato.app.ui.NavBarState.hidden)) {
+                NavBar(title(model, page.view), if (page.view == model.nav.current) backLabel else null) { model.systemBack() }
+            }
             Box(Modifier.weight(1f)) { Screen(model, page.view) }
         }
     }
@@ -285,7 +294,13 @@ private fun Screen(model: AppModel, v: AppView) {
         AppView.help -> TabletColumn { HelpScreen(model) }
         AppView.teacher -> TabletColumn { TeacherScreen(model) }
         AppView.licenses -> TabletColumn { LegalScreen(model, LegalPage.licenses) }
-        AppView.chordquiz, AppView.duel -> PlaceholderScreen(model, v)
+        AppView.chordquiz -> key(model.quizToken) { ChordQuizScreen(model) }
+        AppView.duel -> ChordDuelScreen(model)
+        AppView.rhythmtap -> TabletColumn { key(model.quizToken) { RhythmTapScreen(model) } }
+        AppView.games -> TabletColumn { GamesListScreen(model) }
+        AppView.gameDaily -> TabletColumn { DailyGameScreen(model) }
+        AppView.gameChallenge -> TabletColumn { ChallengeGameScreen(model) }
+        AppView.gameresult -> TabletColumn { GameResultScreen(model) }
         else -> TabletColumn { PlaceholderScreen(model, v) }
     }
 }

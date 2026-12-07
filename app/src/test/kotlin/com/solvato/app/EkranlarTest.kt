@@ -243,6 +243,34 @@ abstract class EkranTest {
                     rule.onNode(hasContentDescription(t.drop(1)) and hasClickAction()).performClick()
                     frames(22)
                 }
+                t == "✗" -> {
+                    // Akor turu: yanlış tuş ya da şık, varsa Kontrol Et
+                    rule.onAllNodes(answer(false)).onFirst().performClick()
+                    frames(4)
+                    val check = rule.onAllNodes(labeled("Kontrol Et"))
+                    if (check.fetchSemanticsNodes().isNotEmpty()) check.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+                    frames(22)
+                }
+                t == "▶" -> {
+                    // Turu sonuna kadar oyna (iOS gameShots): Kapat çıkana dek Sıradaki / Turu bitir ya da doğru cevap
+                    for (i in 0 until 60) {
+                        if (rule.onAllNodes(labeled("Kapat")).fetchSemanticsNodes().isNotEmpty()) break
+                        val next = rule.onAllNodes(labeled("Sıradaki") or labeled("Turu bitir"))
+                        if (next.fetchSemanticsNodes().isNotEmpty()) {
+                            next.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+                        } else {
+                            val ok = rule.onAllNodes(answer(true))
+                            if (ok.fetchSemanticsNodes().isNotEmpty()) ok.onFirst().performClick()
+                            else rule.onAllNodes(answer(false)).onFirst().performClick()
+                            val check = rule.onAllNodes(labeled("Kontrol Et"))
+                            if (check.fetchSemanticsNodes().isNotEmpty()) {
+                                frames(2)
+                                check.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+                            }
+                        }
+                        frames(30)
+                    }
+                }
                 t.endsWith(" tuşu") -> {
                     rule.onAllNodes(hasContentDescription(t) and hasClickAction()).onFirst().performClick()
                     frames(22)
@@ -404,6 +432,40 @@ abstract class EkranTest {
     @Test fun dersArtikulasyon() = lessonShot("terms-Artikülasyon")
     @Test fun dersIfade() = lessonShot("terms-İfade")
     @Test fun dersYapisal() = lessonShot("terms-Yapısal İşaretler")
+
+    // MARK: Oyunlar, akor turu, düello, Ritmi Tut (iOS testOyunlar, testOyunSonuclari, testAkor, testRitmiTut)
+
+    private val toGames = listOf("Oyunlar")
+    private val daily = toGames + "Günün meydan okuması"
+    private val challenge = toGames + "Arkadaşına meydan oku"
+    private val duel = toGames + "Akor düellosu"
+
+    @Test fun oyunlar() = both("oyunlar", "oyunlar", toGames)
+    @Test fun oyunlarAcik() = stepsShot("oyunlar", "oyunlar", ThemeMode.light, toGames)
+    @Test fun oyunlarOynandi() = both("oyunlar-oynandi", "oyunlar-oynandi", toGames)
+    @Test fun gununOyunu() = both("gunun-oyunu", "gunun-oyunu", daily)
+    @Test fun gununOyunuAcik() = stepsShot("gunun-oyunu", "gunun-oyunu", ThemeMode.light, daily)
+    @Test fun gununOyunuOynandi() = both("gunun-oyunu-oynandi", "gunun-oyunu-oynandi", daily)
+    @Test fun meydanOku() = both("meydan-oku", "meydan-oku", challenge)
+    @Test fun meydanOkuAcik() = stepsShot("meydan-oku", "meydan-oku", ThemeMode.light, challenge)
+    @Test fun meydanOkuHata() = both("meydan-oku-hata", "meydan-oku-hata", challenge + listOf("=Meydan okuma kodu", "⌨ABCDEFGH", "Kabul et"))
+    @Test fun oyunSonucuGunluk() = both("oyun-sonucu-gunluk", "oyun-sonucu-gunluk", daily + listOf("Oyna", "▶"), settle = 60)
+    @Test fun oyunSonucuGunlukAcik() =
+        stepsShot("oyun-sonucu-gunluk", "oyun-sonucu-gunluk", ThemeMode.light, daily + listOf("Oyna", "▶"), settle = 60)
+    @Test fun oyunSonucuKod() = both("oyun-sonucu-kod", "oyun-sonucu-kod", challenge + listOf("Başla", "▶"), settle = 60)
+    @Test fun duelloKurulum() = both("duello-kurulum", "duello-kurulum", duel)
+    @Test fun duelloKurulumAcik() = stepsShot("duello-kurulum", "duello-kurulum", ThemeMode.light, duel)
+    @Test fun duelloOyun() = both("duello-oyun", "duello-oyun", duel + "Başlayalım")
+    @Test fun duelloOyunAcik() = stepsShot("duello-oyun", "duello-oyun", ThemeMode.light, duel + "Başlayalım")
+    @Test fun akor() = both("akor", "akor", listOf("Akor", "+0.5"))
+    @Test fun akorAcik() = stepsShot("akor", "akor", ThemeMode.light, listOf("Akor", "+0.5"))
+    @Test fun akorIpucu() = both("akor-ipucu", "akor", listOf("Akor", "+0.5", "=İpucu"))
+    // iOS akor-cevap: ilk soru tuşlu; bir tuş seçilip Kontrol Et (yanlış cevap ve doğrusu)
+    @Test fun akorCevap() = both("akor-cevap", "akor", listOf("Akor", "+0.5", "✗"))
+    @Test fun akorCevapAcik() = stepsShot("akor-cevap", "akor", ThemeMode.light, listOf("Akor", "+0.5", "✗"))
+    @Test fun ritmiTut() = both("ritmi-tut", "ritmi-tut", listOf("Ritmi Tut"))
+    @Test fun ritmiTutAcik() = stepsShot("ritmi-tut", "ritmi-tut", ThemeMode.light, listOf("Ritmi Tut"))
+    @Test fun ritmiTutSesKapali() = both("ritmi-tut-ses-kapali", "ritmi-tut-ses-kapali", listOf("Ritmi Tut"))
 
     @Test fun sonuc() = resultShot("sonuc", ThemeMode.dark)
     @Test fun sonucAcik() = resultShot("sonuc", ThemeMode.light)

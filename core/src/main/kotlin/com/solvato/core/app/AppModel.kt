@@ -166,6 +166,9 @@ class AppModel(
     /** Ritmi Tut turu: öğrencinin seviyesi, 6 ritim (web pickPatterns: Math.random ile; testte tohumlu kaynak) */
     fun newRhythmRound(): RhythmTapRound = RhythmTapRound(settings.level, random)
 
+    /** Akor turu: öğrencinin akor seviyesi, 10 soru (iOS ChordRound(level:); testte tohumlu kaynak) */
+    fun newChordRound(): ChordRound = ChordRound(settings.effectiveChordLevel, random)
+
     /** Akor düellosunun soruları (web buildDuel: Math.random ile; testte tohumlu kaynak) */
     fun newDuel(level: Int): DuelGame = DuelGame(DuelGame.build(level, random))
 
