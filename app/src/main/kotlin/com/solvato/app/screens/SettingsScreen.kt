@@ -2,7 +2,8 @@
 // (cevap yöntemi, tuş isimleri, zaman yarışı), Ses ve bildirim (ses, titreşim, hatırlatma ve saati), Diğer (tema, kullanım
 // verisi, tanıtım, yardım, gizlilik, lisanslar); en altta İlerlemeyi sıfırla ve sürüm. Değerli satıra dokununca alt
 // sayfada seçim. Yazılar core SettingsText'te. Hesap grubu en üstte (hesap kapalıyken yok; "Hesap aç" tam ekran açılır).
-// Hatırlatma bildiriminin kurulması A5-3'te; o zamana kadar hatırlatma anahtarı yalnız ayarı değiştirir.
+// Hatırlatma açılırken Android 13+'ta bildirim izni sorulur; verilmezse anahtar kapalı kalır ve altında not (dokununca
+// sistem bildirim ayarı).
 // Aynı dosyada: Ayarlar › Çalışılacak notalar ekranı ve nota seçici (NotesPicker, öğretmen kodu ekranı da kullanır).
 package com.solvato.app.screens
 
@@ -31,7 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.solvato.app.LocalAnalytics
+import com.solvato.app.Reminder
+import com.solvato.app.rememberReminderEnabler
 import com.solvato.app.isEnabled
 import com.solvato.app.design.AppText
 import com.solvato.app.design.color
@@ -60,6 +64,7 @@ import com.solvato.core.FontWeight
 import com.solvato.core.HelpContent
 import com.solvato.core.PaletteColor
 import com.solvato.core.Radius
+import com.solvato.core.ReminderText
 import com.solvato.core.SettingsText
 import com.solvato.core.Space
 import com.solvato.core.ThemeColor
@@ -74,6 +79,9 @@ fun SettingsScreen(model: AppModel) {
     var confirmReset by remember { mutableStateOf(false) }
     val account = LocalAccount.current?.takeIf { it.enabled }
     var openAccount by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val reminders = rememberReminderEnabler()
+    var reminderDenied by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize()
             .verticalScroll(rememberMemoryScroll(model, AppView.settings))
@@ -115,16 +123,39 @@ fun SettingsScreen(model: AppModel) {
             SettingsDivider()
             ToggleRow("Titreşim", on = s.haptics) { model.editSettings { it.haptics = !it.haptics } }
             SettingsDivider()
-            ToggleRow("Günlük hatırlatma", on = s.reminder) { model.editSettings { it.reminder = !it.reminder } }
+            ToggleRow("Günlük hatırlatma", on = s.reminder) {
+                if (s.reminder) {
+                    Reminder.cancel(context)
+                    model.editSettings { it.reminder = false }
+                    reminderDenied = false
+                } else {
+                    // Android 13+'ta izin burada sorulur; verilmezse anahtar kapalı kalır, altında not
+                    reminders.enable(s.reminderHour, s.reminderMinute) { ok ->
+                        if (ok) model.editSettings { it.reminder = true }
+                        reminderDenied = !ok
+                    }
+                }
+            }
             if (s.reminder) {
                 SettingsDivider()
+                // Saat değişince bildirim yeni saate taşınır
                 TimeRow("Hatırlatma saati", s.reminderHour, s.reminderMinute) { h, m ->
                     model.editSettings {
                         it.reminderHour = h
                         it.reminderMinute = m
                     }
+                    Reminder.schedule(context, h, m)
                 }
             }
+        }
+        if (reminderDenied) {
+            // Dokununca uygulamanın sistem bildirim ayarı açılır
+            Text(
+                ReminderText.permissionOff,
+                Modifier.fillMaxWidth().plainClick { Reminder.openSystemSettings(context) }
+                    .padding(start = Space.s1.dp, end = Space.s1.dp, top = Space.s2.dp),
+                style = AppText.ui(FontSize.sm), color = ThemeColor.redText.color,
+            )
         }
         SettingsGroup("Diğer") {
             ChoiceRow("Tema", model.themeMode, SettingsText.themeOptions.map { Triple(it.value, it.label, null) }) { model.themeMode = it }

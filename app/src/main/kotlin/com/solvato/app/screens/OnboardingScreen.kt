@@ -92,6 +92,7 @@ import com.solvato.app.design.tracking
 import com.solvato.app.notation.MusicalStaffView
 import com.solvato.app.notation.QuizPianoView
 import com.solvato.app.observedModel
+import com.solvato.app.rememberReminderEnabler
 import com.solvato.app.ui.AppCard
 import com.solvato.app.ui.BackButton
 import com.solvato.app.ui.ChoiceCard
@@ -168,6 +169,7 @@ fun OnboardingScreen(model: AppModel, onDone: (OnboardingEnd) -> Unit) {
     /** Girişteki gizlilik onayı (işaretlendiği gün AppModel'de saklanır) */
     var accepted by remember { mutableStateOf(model.privacyAccepted) }
     var showPrivacy by remember { mutableStateOf(false) }
+    val reminders = rememberReminderEnabler()
 
     fun go(s: OnboardingStep) {
         step = s
@@ -288,7 +290,15 @@ fun OnboardingScreen(model: AppModel, onDone: (OnboardingEnd) -> Unit) {
                                 it.reminderHour = hour
                                 it.reminderMinute = minute
                             }
-                            next()
+                            // Hatırlatma açıksa izin burada sorulur (Android 13+); verilmezse kapalı kalır
+                            if (remind) {
+                                reminders.enable(hour, minute) { ok ->
+                                    model.editSettings { it.reminder = ok }
+                                    next()
+                                }
+                            } else {
+                                next()
+                            }
                         }
                         OnboardingStep.done -> Done(goal) { onDone(OnboardingEnd.done) }
                     }

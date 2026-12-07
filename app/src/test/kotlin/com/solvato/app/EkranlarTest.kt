@@ -51,6 +51,12 @@ abstract class EkranTest {
 
     abstract val device: String
 
+    /** Bildirim izni verilmiş sayılır: tanıtımdaki hatırlatma izin penceresinde beklemez */
+    @org.junit.Before fun grantNotifications() {
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication())
+            .grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
+
     private fun model(): AppModel {
         val store = MemoryStore(mapOf("pianote_settings_v1" to """{"onboarded":true,"name":"Ceren","coachDone":true}"""))
         return AppModel(Persistence(store)).also { it.showSplash = false }
@@ -130,9 +136,9 @@ abstract class EkranTest {
      * Tur sonucu ve kutlama (iOS resultShots): karma tur, her soruda "Do" (yoksa son şık) seçilerek sonuna kadar oynanır.
      * Tur çekirdekte oynatılır (ana sayfa A3-4'te), sonuç ekranı ve kutlama çizilir.
      */
-    private fun resultShot(name: String, mode: ThemeMode) {
+    private fun resultShot(name: String, mode: ThemeMode, scenarioName: String = name, taps: List<String> = emptyList()) {
         AudioOutput.disabled = true
-        val m = scenario(name)
+        val m = scenario(scenarioName)
         m.startQuiz(FilterCategory.all)
         val r = QuizRound(m.sessionQuestions, prefersPiano = m.settings.inputMode == InputMode.piano)
         var results: List<SessionResult>? = null
@@ -154,7 +160,23 @@ abstract class EkranTest {
             rule.waitForIdle()
             rule.mainClock.advanceTimeByFrame()
         }
-        rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
+        // Sonra (iOS widget-onerisi): kutlama açıksa "Devam", ardından verilen düğmeler
+        for (t in taps) {
+            val n = rule.onAllNodes(labeled(t))
+            if (n.fetchSemanticsNodes().isNotEmpty()) n.onFirst().performSemanticsAction(SemanticsActions.OnClick)
+            repeat(45) {
+                rule.waitForIdle()
+                rule.mainClock.advanceTimeByFrame()
+            }
+        }
+        captureAll("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
+    }
+
+    /** Ekranın tamamı: açık pencere (alt sayfa) varsa onunla birlikte */
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    private fun captureAll(path: String) {
+        val roots = rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size
+        if (roots > 1) com.github.takahirom.roborazzi.captureScreenRoboImage(path) else rule.onRoot().captureRoboImage(path)
     }
 
     /** Senaryoyla açılır, çizilir; `swipes` kez yukarı kaydırılır, `nexts` kez "Sıradaki"ye basılır (iOS testPratik, testIpucu) */
@@ -503,6 +525,12 @@ abstract class EkranTest {
     @Test fun sonucAcik() = resultShot("sonuc", ThemeMode.light)
     @Test fun kutlama() = resultShot("kutlama", ThemeMode.dark)
     @Test fun kutlamaAcik() = resultShot("kutlama", ThemeMode.light)
+    // Widget önerisi (iOS testWidgetOnerisi): hedefe 5 soru kalmış, seri sürüyor; kutlama kapanınca öneri kartı ve
+    // "Nasıl eklenir?" penceresi (Android adımları)
+    @Test fun widgetOnerisi() = resultShot("widget-onerisi", ThemeMode.dark, taps = listOf("Devam"))
+    @Test fun widgetOnerisiAcik() = resultShot("widget-onerisi", ThemeMode.light, taps = listOf("Devam"))
+    @Test fun widgetNasil() = resultShot("widget-nasil", ThemeMode.dark, "widget-onerisi", listOf("Devam", "Nasıl eklenir?"))
+    @Test fun widgetNasilAcik() = resultShot("widget-nasil", ThemeMode.light, "widget-onerisi", listOf("Devam", "Nasıl eklenir?"))
 
     @Test fun soruNota() = quizShot("soru-nota", FilterCategory.treble, "", ThemeMode.dark)
     @Test fun soruNotaAcik() = quizShot("soru-nota", FilterCategory.treble, "", ThemeMode.light)

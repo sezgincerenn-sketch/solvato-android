@@ -1,5 +1,5 @@
 // Solfado Android: Gradle ana yapısı. `core` ayrı bir yapı (saf Kotlin/JVM, Android SDK'sız Linux'ta test edilir);
-// `app` (Compose ekranları) ve `widget` (Glance) Android modülleri. docs: solvato-ios docs/ozellikler/android.md
+// `app` Android modülü (Compose ekranları ve Glance ana ekran widget'ı). docs: solvato-ios docs/ozellikler/android.md
 pluginManagement {
     repositories {
         google()
@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "solfado"
 includeBuild("core")
-include(":app", ":widget")
+include(":app")

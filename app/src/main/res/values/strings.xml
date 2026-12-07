@@ -2,4 +2,7 @@
 <!-- Sistemin gösterdiği uygulama adı (iOS CFBundleDisplayName ile aynı). -->
 <resources>
     <string name="app_name">Solfado</string>
+    <!-- Widget galerisi (core WidgetContent.title / galleryText ile aynı; test karşılaştırır) -->
+    <string name="widget_title">Solfado · Bugün</string>
+    <string name="widget_description">Günlük hedefin ve serin.</string>
 </resources>

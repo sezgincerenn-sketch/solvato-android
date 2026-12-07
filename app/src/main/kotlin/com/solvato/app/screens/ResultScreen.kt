@@ -2,7 +2,8 @@
 // ipucu ya da rekor haberi, doğruluk halkası, XP ve ortalama süre, ünvan kartı, zayıf turda (%60 altı) "Öğren'de çalış:
 // <ders>", "Hatalarını tekrar et" / "Yeni tur" ve "Bitir". Yazılar çekirdekteki ResultContent'ten (testli). Kutlama
 // penceresi (CelebrationView) ve ünvan kartı (RankCardView, Profil'de de) aynı dosyada.
-// "Serini koru" ve widget önerisi kartları A5'te (hatırlatıcı ve widget ile) gelir.
+// Tek seferlik "Serini koru" (hatırlatma) ve "Serini ana ekranda gör" (widget önerisi, "Nasıl eklenir?" penceresi) kartları
+// Solfie'nin altında.
 package com.solvato.app.screens
 
 import androidx.compose.animation.core.Animatable
@@ -62,7 +63,24 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
+import com.solvato.app.ui.AppButton
+import com.solvato.app.ui.AppCard
+import com.solvato.app.ui.ButtonVariant
+import com.solvato.app.Reminder
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import com.solvato.app.Sound
+import com.solvato.app.rememberReminderEnabler
+import com.solvato.app.widget.WidgetBridge
+import com.solvato.core.ReminderOffer
+import com.solvato.core.ReminderText
+import com.solvato.core.WidgetOffer
 import com.solvato.app.design.AppText
 import com.solvato.app.design.boxShadow
 import com.solvato.app.design.color
@@ -134,6 +152,29 @@ fun ResultScreen(model: AppModel) {
             questions = model.sessionQuestions,
         )
     }
+    val context = LocalContext.current
+    val reminders = rememberReminderEnabler()
+    /** R8 "Serini koru" kartı ve izin verilmezse karttaki not */
+    var offer by remember { mutableStateOf(false) }
+    var offerMsg by remember { mutableStateOf("") }
+    /** Widget önerisi kartı ve "Nasıl eklenir?" penceresi */
+    var widgetOffer by remember { mutableStateOf(false) }
+    var widgetHowTo by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        // Bir kez: gösterildiği an işaretlenir (kutlama açıksa kart altında bekler)
+        if (ReminderOffer.shouldOffer(model.settings, model.stats.streak)) {
+            offer = true
+            model.editSettings { it.reminderOffered = true }
+            return@LaunchedEffect
+        }
+        // Widget önerisi: ekli widget yoksa, hatırlatma teklifiyle aynı turda değil; bir kez
+        if (model.settings.widgetOffered) return@LaunchedEffect
+        if (WidgetOffer.shouldOffer(model.settings, model.streak, model.dailySolved, WidgetBridge.installed(context), offer)) {
+            widgetOffer = true
+            model.editSettings { it.widgetOffered = true }
+        }
+    }
+    if (widgetHowTo) WidgetHowToSheet { widgetHowTo = false }
     val violet = PaletteColor.violet500.opacity(0.3)
     Box(
         Modifier.fillMaxSize()
@@ -181,6 +222,31 @@ fun ResultScreen(model: AppModel) {
             )
             Box(Modifier.padding(top = Space.s1.dp, bottom = Space.s5.dp)) {
                 SolfieSays(c.solfieText, amber = c.newBest, pose = if (c.newBest) SolfiePose.cheer else SolfiePose.idle)
+            }
+            AnimatedVisibility(offer, enter = fadeIn(), exit = fadeOut()) {
+                Box(Modifier.padding(bottom = Space.s5.dp)) {
+                    ReminderOfferCard(offerMsg, onDecline = { offer = false }) {
+                        // İzin istenir, hatırlatma şimdiki saate kurulur; izin yoksa kapalı kalır ve kartta not
+                        val now = java.time.LocalTime.now()
+                        reminders.enable(now.hour, now.minute) { ok ->
+                            if (ok) {
+                                model.editSettings {
+                                    it.reminder = true
+                                    it.reminderHour = now.hour
+                                    it.reminderMinute = now.minute
+                                }
+                                offer = false
+                            } else {
+                                offerMsg = ReminderText.permissionOff
+                            }
+                        }
+                    }
+                }
+            }
+            AnimatedVisibility(widgetOffer, enter = fadeIn(), exit = fadeOut()) {
+                Box(Modifier.padding(bottom = Space.s5.dp)) {
+                    WidgetOfferCard(onDecline = { widgetOffer = false }) { widgetHowTo = true }
+                }
             }
             val ringGlow = PaletteColor.violet500.opacity(0.4)
             ScoreRing(
@@ -518,6 +584,120 @@ private fun Confetti() {
                     else drawRoundRect(p.color, Offset(-w / 2, -h / 2), Size(w, h), CornerRadius(2.dp.toPx()))
                 }
             }
+        }
+    }
+}
+
+/** R8: hatırlatma kapalıyken ilk seri gününde "Serini koru" teklifi */
+@Composable
+private fun ReminderOfferCard(msg: String, onDecline: () -> Unit, onAccept: () -> Unit) {
+    AppCard(tone = PaletteColor.violet500) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s3.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(IconName.flame, ThemeColor.orangeText.color, size = 18.0, fill = true)
+                Text(ReminderOffer.title, style = AppText.ui(FontSize.md, FontWeight.bold), color = ThemeColor.text.color)
+            }
+            Text(ReminderOffer.text, style = AppText.ui(FontSize.sm), color = ThemeColor.textMuted.color)
+            if (msg.isEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.s2.dp)) {
+                    AppButton(ReminderOffer.decline, Modifier.weight(1f), variant = ButtonVariant.secondary, block = true, onClick = onDecline)
+                    AppButton(ReminderOffer.accept, Modifier.weight(1f), block = true, onClick = onAccept)
+                }
+            } else {
+                // Dokununca uygulamanın sistem bildirim ayarı açılır
+                val context = LocalContext.current
+                Text(
+                    msg, Modifier.plainClick { Reminder.openSystemSettings(context) },
+                    style = AppText.ui(FontSize.sm), color = ThemeColor.redText.color,
+                )
+            }
+        }
+    }
+}
+
+/** "Serini ana ekranda gör": küçük widget resmi, açıklama, "Şimdi değil" ve "Nasıl eklenir?" */
+@Composable
+private fun WidgetOfferCard(onDecline: () -> Unit, onHowTo: () -> Unit) {
+    AppCard(tone = PaletteColor.violet500) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s3.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s3.dp)) {
+                WidgetThumbnail()
+                Column(verticalArrangement = Arrangement.spacedBy(Space.s1.dp)) {
+                    Text(WidgetOffer.title, style = AppText.ui(FontSize.md, FontWeight.bold), color = ThemeColor.text.color)
+                    Text(WidgetOffer.text, style = AppText.ui(FontSize.sm), color = ThemeColor.textMuted.color)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s2.dp)) {
+                AppButton(WidgetOffer.decline, Modifier.weight(1f), variant = ButtonVariant.secondary, block = true, onClick = onDecline)
+                AppButton(WidgetOffer.howTo, Modifier.weight(1f), block = true, onClick = onHowTo)
+            }
+        }
+    }
+}
+
+/** Widget önerisindeki küçük widget resmi: yüzey rengi kare, %60 dolu mor halka ve alev (resim, okunmaz) */
+@Composable
+private fun WidgetThumbnail() {
+    val track = ThemeColor.fillStrong.color
+    val fill = PaletteColor.violet500.color
+    val shape = rounded(Radius.md)
+    Column(
+        // ölçekten değil: widget resmi 56 (iOS)
+        Modifier.size(56.dp).background(ThemeColor.surface.color, shape).border(Hairline, ThemeColor.border.color, shape)
+            .clearAndSetSemantics { },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.s1.dp, Alignment.CenterVertically),
+    ) {
+        // ölçekten değil: halka 34 (iOS)
+        Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                // ölçekten değil: halka kalınlığı 4 (iOS)
+                val w = 4.dp.toPx()
+                val inset = w / 2
+                val arc = Size(size.width - w, size.height - w)
+                drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(w))
+                drawArc(fill, -90f, 360f * 0.6f, false, Offset(inset, inset), arc, style = Stroke(w, cap = StrokeCap.Round))
+            }
+            Text("12/20", style = AppText.uiFixed(9.0, FontWeight.heavy), color = ThemeColor.text.color)
+        }
+        Icon(IconName.flame, ThemeColor.orangeText.color, size = 10.0, fill = true)
+    }
+}
+
+/** "Nasıl eklenir?": Android adımları ve "Tamam" (uygulama widget'ı kendisi eklemez) */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WidgetHowToSheet(onDone: () -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDone, sheetState = sheet, containerColor = ThemeColor.bg.color) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = Space.s5.dp, end = Space.s5.dp, bottom = Space.s5.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.s4.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s3.dp), verticalAlignment = Alignment.CenterVertically) {
+                WidgetThumbnail()
+                Text(
+                    WidgetOffer.sheetTitle, Modifier.semantics { heading() },
+                    style = AppText.ui(FontSize.lg, FontWeight.bold), color = ThemeColor.text.color,
+                )
+            }
+            WidgetOffer.steps.forEachIndexed { i, step ->
+                Row(
+                    Modifier.clearAndSetSemantics { contentDescription = "${i + 1}. $step" },
+                    horizontalArrangement = Arrangement.spacedBy(Space.s3.dp),
+                ) {
+                    Box(
+                        // ölçekten değil: adım numarası 26 (iOS)
+                        Modifier.size(26.dp).background(PaletteColor.violet600.color, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("${i + 1}", style = AppText.uiFixed(FontSize.sm, FontWeight.bold), color = Brand.onPrimary.color)
+                    }
+                    Text(step, style = AppText.ui(FontSize.md), color = ThemeColor.textSecondary.color)
+                }
+            }
+            AppButton(WidgetOffer.done, block = true, onClick = onDone)
         }
     }
 }

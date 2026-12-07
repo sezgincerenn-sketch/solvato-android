@@ -6,12 +6,11 @@ aynısı**, native: **Kotlin + Jetpack Compose**. Ölçüt `solvato-ios` `docs/o
 
 ## Yapı
 
-| Klasör                      | Ne                                                                                              | iOS karşılığı   |
-| --------------------------- | ----------------------------------------------------------------------------------------------- | --------------- |
-| `core/`                     | Saf Kotlin/JVM: mantık, metinler, TalkBack metinleri, nota çizim verisi, ses sentezi, kalıcılık | `SolvatoCore`   |
-| `app/`                      | Compose ekranları (yalnız çizer), etkinlik, bildirim, paylaşım                                  | `Solvato`       |
-| `widget/`                   | Ana ekran widget'ı (Glance)                                                                     | `SolvatoWidget` |
-| `scripts/ortak-dosyalar.py` | iOS'la ortak veri dosyalarını kopyalar / denetler                                               | —               |
+| Klasör                      | Ne                                                                                              | iOS karşılığı              |
+| --------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------- |
+| `core/`                     | Saf Kotlin/JVM: mantık, metinler, TalkBack metinleri, nota çizim verisi, ses sentezi, kalıcılık | `SolvatoCore`              |
+| `app/`                      | Compose ekranları (yalnız çizer), etkinlik, bildirim, paylaşım; `widget/` ana ekran widget'ı    | `Solvato`, `SolvatoWidget` |
+| `scripts/ortak-dosyalar.py` | iOS'la ortak veri dosyalarını kopyalar / denetler                                               | —                          |
 
 `core` kendi başına bir Gradle yapısı (`./gradlew -p core test`, Android SDK gerekmez); uygulama onu `includeBuild`
 ile `com.solvato:core` olarak kullanır. Paket adı `com.solvato.app`, en düşük Android 8.0 (API 26), hedef API 36.
@@ -58,6 +57,16 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
   (karşılama, Hesap aç, yaş, Ayarlar › Hesap). Hesap `AccountConfig.googleWebClientId` girilene dek kapalı.
   `AnalyticsService.kt`: kullanım verisi (sıra, toplu gönderim, anahtar, güncelleme bildirimi; `LocalAnalytics`).
   Ağ isteği yalnız kendi sunucumuza ve yalnız bu üç yerden.
+- `Reminder.kt`: günlük hatırlatma bildirimi (AlarmManager; alarm çalınca ertesi güne yeniden kurulur, telefon yeniden
+  başlayınca ve saat değişince de). Android 13+'ta izin hatırlatıcı açılırken sorulur (`rememberReminderEnabler`:
+  Ayarlar, tanıtımın Ayarların adımı, tur sonundaki "Serini koru"); verilmezse anahtar kapalı kalır, not dokununca
+  sistem bildirim ayarını açar. Metinler core `ReminderText`.
+- `widget/` (iOS `SolvatoWidget`): Glance ile "Solfado · Bugün", küçük (2×2) ve orta (4×2). Halka, alev, Solfie, gün
+  daireleri ve yazılar `WidgetArt` ile resim olarak üretilir (Android widget'ı serbest çizim ve yazı tipi desteklemez);
+  temaya göre değişen parçalar beyaz maske, widget açık/koyu moda göre boyar. Veri aynı süreçteki modelden
+  (`WidgetBridge`: özet değişince ve arka plana geçerken yeniler; 18:00, 22:00, 23:00 ve gece yarısı için alarm).
+  Dokununca `solfado://today` → `MainActivity` → `model.openFromWidget`. Tur sonunda tek seferlik widget önerisi ve
+  "Nasıl eklenir?" (Android adımları). Görüntüler `WidgetTest` (`widget-*`).
 
 Ekran görüntüleri: `./gradlew :app:testDebugUnitTest` (Robolectric + Roborazzi, `app/src/test/.../EkranlarTest.kt`)
 → `app/build/outputs/roborazzi/{telefon,tablet}/`. CI `main`e gönderimde `ekranlar` dalına koyar. Uygulamayı burada
@@ -82,15 +91,16 @@ harfe çevrilir).
 
 ## Aşamalar
 
-| #   | İş                                                                                                      | Durum  |
-| --- | ------------------------------------------------------------------------------------------------------- | ------ |
-| A0  | Repo, Gradle, CI (testler, derleme, imzalı AAB, dahili test yüklemesi), ortak dosya eşitleme betiği     | bitti  |
-| A1  | `core`: SolvatoCore'un Kotlin'e taşınması, bütün testleri ve altın tablolar                             | bitti  |
-| A2  | Tasarım sistemi (token, yazı tipi, ortak parçalar), sekmeler ve gezinme, geri tuşu                      | bitti  |
-| A3  | Karşılama, tanıtım, Ana sayfa, soru turları, tur sonucu, kutlamalar, ses ve titreşim                    | bitti¹ |
-| A4  | Öğren, İlerleme, Profil, Ayarlar, oyunlar, Ritmi Tut, öğretmen kodu, paylaşım ve haftalık rapor         | bitti  |
-| A5  | Hesap (Google) ve eşitleme, kullanım verisi, Bize yaz, hatırlatıcı, widget; sunucu ve panel değişikliği |        |
-| A6  | Tablet düzeni, TalkBack ve yazı boyutu denetimi, performans, iOS görüntüleriyle karşılaştırma           |        |
-| A7  | Play kaydı, görseller, veri güvenliği, kapalı test (12 kişi × 14 gün), yayın                            |        |
+| #   | İş                                                                                                      | Durum   |
+| --- | ------------------------------------------------------------------------------------------------------- | ------- |
+| A0  | Repo, Gradle, CI (testler, derleme, imzalı AAB, dahili test yüklemesi), ortak dosya eşitleme betiği     | bitti   |
+| A1  | `core`: SolvatoCore'un Kotlin'e taşınması, bütün testleri ve altın tablolar                             | bitti   |
+| A2  | Tasarım sistemi (token, yazı tipi, ortak parçalar), sekmeler ve gezinme, geri tuşu                      | bitti   |
+| A3  | Karşılama, tanıtım, Ana sayfa, soru turları, tur sonucu, kutlamalar, ses ve titreşim                    | bitti¹  |
+| A4  | Öğren, İlerleme, Profil, Ayarlar, oyunlar, Ritmi Tut, öğretmen kodu, paylaşım ve haftalık rapor         | bitti   |
+| A5  | Hesap (Google) ve eşitleme, kullanım verisi, Bize yaz, hatırlatıcı, widget; sunucu ve panel değişikliği | sürüyor |
+| A6  | Tablet düzeni, TalkBack ve yazı boyutu denetimi, performans, iOS görüntüleriyle karşılaştırma           |         |
+| A7  | Play kaydı, görseller, veri güvenliği, kapalı test (12 kişi × 14 gün), yayın                            |         |
 
-¹ Karşılama ekranı (Misafir / Google) ve tanıtımdaki hatırlatma bildirimi hesapla ve hatırlatıcıyla birlikte A5'te.
+¹ Karşılama ekranı (Misafir / Google) ve tanıtımdaki hatırlatma bildirimi hesapla ve hatırlatıcıyla birlikte A5'te
+yapıldı.

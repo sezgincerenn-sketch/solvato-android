@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hatırlatma bildiriminin durum çubuğu simgesi: tek renk sekizlik nota (sistem boyar) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5.5,17a3.5,2.6 0,1 0,7 0a3.5,2.6 0,1 0,-7 0zM11,4h2v13h-2zM13,4c0,3 4,3.5 4,7c0,1 -0.3,2 -0.8,2.8c0.3,-3 -1.5,-4.3 -3.2,-4.8z" />
+</vector>

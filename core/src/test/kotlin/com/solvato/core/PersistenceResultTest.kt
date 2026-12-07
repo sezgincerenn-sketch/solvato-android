@@ -242,9 +242,24 @@ class ResultContentTest {
         s.widgetOffered = true
         assertFalse(WidgetOffer.shouldOffer(s, 3, 25, false, false), "bir kez")
         assertEquals(3, WidgetOffer.steps.size)
+        assertTrue(WidgetOffer.steps[1].contains("Widget'lar"), "Android adımları")
         assertFalse("widgetOffered" in Sync.settingsKeys)
         assertFalse(Settings.from(JSON.parse("""{"reminder":false}"""))!!.widgetOffered)
         assertTrue(Settings.from(JSON.parse(s.json.serialized))!!.widgetOffered)
+    }
+
+    @Test fun reminderNextFire() {
+        val z = java.time.ZoneId.of("Europe/Istanbul")
+        val now = java.time.ZonedDateTime.of(2026, 12, 7, 18, 30, 0, 0, z)
+        assertEquals(java.time.ZonedDateTime.of(2026, 12, 7, 19, 0, 0, 0, z), ReminderText.nextFire(now, 19, 0))
+        assertEquals(java.time.ZonedDateTime.of(2026, 12, 8, 18, 30, 0, 0, z), ReminderText.nextFire(now, 18, 30), "tam o an: yarın")
+        assertEquals(java.time.ZonedDateTime.of(2026, 12, 8, 9, 0, 0, 0, z), ReminderText.nextFire(now, 9, 0))
+        // Yaz saati geçişinde yerel saat korunur
+        val b = java.time.ZoneId.of("Europe/Berlin")
+        val before = java.time.ZonedDateTime.of(2026, 3, 28, 20, 0, 0, 0, b)
+        assertEquals(19, ReminderText.nextFire(before, 19, 0).hour)
+        assertEquals(29, ReminderText.nextFire(before, 19, 0).dayOfMonth)
+        assertEquals("Bildirim izni kapalı. Ayarlar'dan açabilirsin.", ReminderText.permissionOff)
     }
 
     @Test fun reminderOffer() {

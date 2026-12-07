@@ -1,4 +1,4 @@
-# Uygulamayı (app + widget) her gönderimde derler ve ekran görüntülerini çeker (Robolectric + Roborazzi, emülatörsüz;
+# Uygulamayı (widget dahil) her gönderimde derler ve ekran görüntülerini çeker (Robolectric + Roborazzi, emülatörsüz;
 # app/src/test EkranlarTest). Android SDK GitHub'ın Linux sunucusunda hazır gelir. main'e gönderimde görüntüler
 # `ekranlar` dalına konur (telefon/ ve tablet/ klasörleri; iOS görüntüleriyle yan yana karşılaştırılır).
 name: Derleme

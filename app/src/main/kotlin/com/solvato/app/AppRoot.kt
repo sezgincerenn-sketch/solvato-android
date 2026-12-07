@@ -33,6 +33,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.solvato.app.widget.WidgetBridge
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -140,6 +141,11 @@ fun AppRoot() {
     val announcer = rememberAnnouncer()
     val noticeReady = analytics?.needsNotice == true && v == AppView.home && !model.overlayOpen && model.settings.coachDone
     LaunchedEffect(noticeReady) { if (noticeReady) analytics?.showNotice(announcer::post) }
+
+    // Widget: istatistik, günlük hedef ya da tanıtım değişince (tur bitti, sıfırlama, eşitleme) yenilenir
+    val widgetContext = LocalContext.current
+    val widgetSnapshot = WidgetBridge.snapshot(model)
+    LaunchedEffect(widgetSnapshot) { WidgetBridge.update(widgetContext, model) }
 
     // Sistem geri: Ana sayfada (kutlama yokken) dinleyici kapalı, sistem uygulamadan çıkar
     val handlesBack = !(v == AppView.home && model.celebrate == null) && !model.showSplash

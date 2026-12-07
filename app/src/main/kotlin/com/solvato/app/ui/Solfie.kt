@@ -69,10 +69,15 @@ fun Solfie(size: Double = 72.0, pose: SolfiePose = SolfiePose.idle, animate: Boo
             .graphicsLayer { translationY = -(size * amp).toFloat() * lift * density }
             .clearAndSetSemantics { },
     ) {
-        val s = this.size.width / 380f
-        scale(s, pivot = Offset.Zero) {
-            translate(-20f, -20f) { SolfieDrawing.draw(this, pose) }
-        }
+        drawSolfie(pose)
+    }
+}
+
+/** Solfie'yi çizim alanına sığdırarak çizer (widget resmi de bunu kullanır) */
+internal fun DrawScope.drawSolfie(pose: SolfiePose) {
+    val s = size.width / 380f
+    scale(s, pivot = Offset.Zero) {
+        translate(-20f, -20f) { SolfieDrawing.draw(this, pose) }
     }
 }
 

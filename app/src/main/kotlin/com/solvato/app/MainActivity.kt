@@ -1,7 +1,9 @@
 // Uygulamanın tek etkinliği: kenardan kenara (durum ve gezinme çubuğu arkasına) çizer, tema tercihini (Sistem / Koyu /
-// Açık, `pianote_theme_v1`) ve yazı boyutu sınırını (AppTypeSize.app) uygular, kök görünümü (AppRoot) açar.
+// Açık, `pianote_theme_v1`) ve yazı boyutu sınırını (AppTypeSize.app) uygular, kök görünümü (AppRoot) açar. Widget'a
+// dokununca gelen `solfado://today` bağlantısıyla bugünün turunu başlatır (tek örnek: açıksa aynı ekrana gelir).
 package com.solvato.app
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,6 +15,8 @@ import com.solvato.app.account.LocalAccount
 import com.solvato.app.design.AppTypeSize
 import com.solvato.app.design.SolvatoTheme
 import com.solvato.app.design.TypeSizeLimit
+import com.solvato.app.widget.WidgetBridge
+import com.solvato.core.WidgetLink
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,6 +31,10 @@ class MainActivity : ComponentActivity() {
         val account = app.account
         val analytics = app.analytics
         Haptics.attach(this)
+        // Hatırlatma alarmı ayarlarla eşit kalsın (izin sonradan kapatıldıysa da zararsız)
+        Reminder.restore(this)
+        // Widget'a dokunularak açıldıysa bugünün turu (döndürmede yeniden değil)
+        if (savedInstanceState == null) openLink(intent)
         setContent {
             CompositionLocalProvider(LocalModelState provides state, LocalAccount provides account, LocalAnalytics provides analytics) {
                 val model = observedModel()
@@ -35,6 +43,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Uygulama açıkken widget'a dokunuldu */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openLink(intent)
+    }
+
+    private fun openLink(intent: Intent?) {
+        val link = intent?.data?.toString()?.let { WidgetLink.from(it) } ?: return
+        (application as SolvatoApplication).state.model.openFromWidget(link)
+        // Aynı bağlantı tekrar işlenmesin
+        intent.data = null
     }
 
     /** Öne gelince hesap eşitlenir ve `open` olayı gider (ilk açılışta servisler kurulurken) */
@@ -57,5 +78,7 @@ class MainActivity : ComponentActivity() {
         AudioOutput.pause()
         (application as SolvatoApplication).account.flush()
         (application as SolvatoApplication).analytics.flush()
+        // Widget son hâli göstersin
+        WidgetBridge.update(this, (application as SolvatoApplication).state.model, force = true)
     }
 }

@@ -11,7 +11,7 @@ Sırayla yap; bir adım geçmezse düzelt, atlama. Atladığın adım olursa öz
    örnek ekle; test iOS'taki karşılığıyla aynı girdi ve beklentiyi kullanır.
 2. **Ortak dosyalar:** `python3 scripts/ortak-dosyalar.py --kontrol` "aynı" demeli. Farklıysa değişiklik önce
    solvato-ios'ta yapılır, sonra `python3 scripts/ortak-dosyalar.py` ile buraya kopyalanır.
-3. **Derleme:** uygulama (app, widget) burada derlenmez (Android SDK indirilemiyor); gönderince GitHub Actions
+3. **Derleme:** uygulama (app, widget dahil) burada derlenmez (Android SDK indirilemiyor); gönderince GitHub Actions
    `derleme.yml` derler. Sonucuna bak (`gh api repos/sezgincerenn-sketch/solvato-android/actions/runs`), kırmızıysa
    düzelt.
 4. **README:** ilgili bölümü ve aşama tablosunu güncelle. Markdown'ı `npx prettier --write` ile biçimle.

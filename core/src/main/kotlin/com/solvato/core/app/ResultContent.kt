@@ -38,6 +38,29 @@ object ReminderOffer {
     fun shouldOffer(s: Settings, streak: Int): Boolean = !s.reminder && !s.reminderOffered && streak == 1
 }
 
+/**
+ * Günlük hatırlatma bildirimi (iOS Reminder.swift; android.md "Bildirim izni"): her gün seçilen saatte yerel bildirim,
+ * sunucu ve ağ yok. Android 13+'ta izin hatırlatıcı açılırken sorulur; verilmezse anahtar kapalı kalır ve
+ * `permissionOff` notu görünür (dokununca uygulamanın sistem bildirim ayarı).
+ */
+object ReminderText {
+    /** Bildirim kimliği (iOS'taki "1001") */
+    const val id = 1001
+    const val title = "Piyano zamanı 🎹"
+    const val body = "Serini kaybetme: bugün 5 dakika nota çalış."
+    const val permissionOff = "Bildirim izni kapalı. Ayarlar'dan açabilirsin."
+    /** Sistem bildirim ayarlarında görünen kanal */
+    const val channelId = "solvato_hatirlatma"
+    const val channelName = "Günlük hatırlatma"
+    const val channelDescription = "Her gün seçtiğin saatte pratik hatırlatması"
+
+    /** Sonraki bildirim anı: bugün o saat henüz gelmediyse bugün, yoksa yarın (yaz saati geçişinde yerel saat korunur) */
+    fun nextFire(after: java.time.ZonedDateTime, hour: Int, minute: Int): java.time.ZonedDateTime {
+        val today = after.toLocalDate().atTime(hour, minute).atZone(after.zone)
+        return if (today.isAfter(after)) today else after.toLocalDate().plusDays(1).atTime(hour, minute).atZone(after.zone)
+    }
+}
+
 /** Sorunun konusu, ders önerisi için (kullanici-testi-revize-2.md §1) */
 enum class LessonTopic {
     treble, bass, accidentals, rhythm, terms, writing, ear, chords;
@@ -113,10 +136,11 @@ object WidgetOffer {
     const val howTo = "Nasıl eklenir?"
     const val decline = "Şimdi değil"
     const val sheetTitle = "Ana ekrana widget ekle"
+    /** Android adımları (android.md "Bilinçli farklar" › Widget önerisi) */
     val steps = listOf(
         "Ana ekranda boş bir yere basılı tut.",
-        "Sol üstteki \"Düzenle\"ye, sonra \"Widget ekle\"ye dokun.",
-        "Listeden \"Solfado\"yu seç, boyutu seç ve \"Widget ekle\"ye dokun.",
+        "Açılan menüden \"Widget'lar\"a dokun.",
+        "Listeden \"Solfado\"yu bul; basılı tutup ana ekrana sürükle.",
     )
     const val done = "Tamam"
 
