@@ -131,12 +131,12 @@ class HelpSupportTest {
         assertFalse(SupportContent.canSend("a".repeat(1001), ""))
     }
 
-    /** Yalnız mesaj, (varsa) e-posta, sürümler ve cihaz türü gider; kimlik ya da ad yok. Sunucu alan adı "ios" (iOS'la ortak) */
+    /** Yalnız mesaj, (varsa) e-posta, sürümler ve cihaz türü gider; kimlik ya da ad yok. Sunucu alan adı "ios" (iOS'la ortak), platform "android" */
     @Test fun body() {
-        val b = SupportContent.body("  Ses gelmiyor\n", "", "1.0 (2042)", "Android 15", DeviceForm.tablet)
-        assertEquals("""{"message":"Ses gelmiyor","app":"1.0 (2042)","ios":"Android 15","form":"tablet"}""", b.serialized)
+        val b = SupportContent.body("  Ses gelmiyor\n", "", "1.0 (2042)", "15", DeviceForm.tablet)
+        assertEquals("""{"message":"Ses gelmiyor","app":"1.0 (2042)","ios":"15","form":"tablet","platform":"android"}""", b.serialized)
         val e = SupportContent.body("Merhaba", " veli@ornek.com ", "1.0", "Android 15", DeviceForm.phone)
-        assertEquals(listOf("message", "email", "app", "ios", "form"), e.obj?.keys)
+        assertEquals(listOf("message", "email", "app", "ios", "form", "platform"), e.obj?.keys)
         assertEquals("veli@ornek.com", e["email"]?.string)
     }
 }

@@ -173,6 +173,7 @@ internal fun WidgetBody(content: WidgetContent) {
 private fun Frame(content: WidgetContent, art: WidgetArt, root: GlanceModifier, bg: ColorProvider, lastCall: Boolean, medium: Boolean) {
     // Son çağrı: 3 dp kırmızı çerçeve (dış kutu kırmızı, iç kutu zemin)
     Box(root.background(if (lastCall) ColorProvider(PaletteColor.red500.c(), PaletteColor.red500.c()) else bg)) {
+        // ölçekten değil: son çağrı çerçevesi 3 (iOS)
         val inner = GlanceModifier.fillMaxSize().padding(if (lastCall) 3.dp else 0.dp)
         Box(inner) {
             var fill = GlanceModifier.fillMaxSize().background(bg)
@@ -184,6 +185,7 @@ private fun Frame(content: WidgetContent, art: WidgetArt, root: GlanceModifier, 
                     Spacer(GlanceModifier.width(Space.s3.dp))
                     // Ayraç: 1 dp çizgi, dikeyde 4 içeride
                     Box(GlanceModifier.fillMaxHeight().padding(vertical = Space.s1.dp)) {
+                        // ölçekten değil: ayraç çizgisi 1 (iOS)
                         Box(GlanceModifier.width(1.dp).fillMaxHeight().background(ThemeColor.border.provider())) {}
                     }
                     Spacer(GlanceModifier.width(Space.s3.dp))
@@ -297,11 +299,13 @@ private fun Week(content: WidgetContent, art: WidgetArt, modifier: GlanceModifie
         Row(GlanceModifier.fillMaxWidth()) {
             // Glance satırı en çok 10 öğe alır: aralık ayrı öğe değil, sütunların iç payı (4 dp = 2 + 2)
             content.week.forEach { d ->
+                // ölçekten değil: gün sütunları arası 4 = 2 + 2 (iOS HStack spacing 4)
                 Column(GlanceModifier.defaultWeight().padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ArtImage(
                         art.text(d.label, 9.0, if (d.isToday) FontWeight.bold else FontWeight.regular, colW, center = true),
                         (if (d.isToday) ThemeColor.text else ThemeColor.textSubtle).provider(),
                     )
+                    // ölçekten değil: gün adı ile daire arası 3 (iOS)
                     Spacer(GlanceModifier.height(3.dp))
                     DayDot(d, art, dot)
                 }

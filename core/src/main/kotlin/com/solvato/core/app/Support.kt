@@ -67,12 +67,15 @@ object SupportContent {
     /** Gönderildiyse form temizlenir; diğer durumlarda metin kalır */
     fun clearsForm(r: SupportSendResult): Boolean = r == SupportSendResult.sent
 
-    /** Sunucuya giden gövde: mesaj, (varsa) e-posta, uygulama sürümü, işletim sistemi sürümü, cihaz türü. Başka bir şey yok. */
+    /**
+     * Sunucuya giden gövde: mesaj, (varsa) e-posta, uygulama sürümü, işletim sistemi sürümü (alan adı iOS'la ortak "ios"),
+     * cihaz türü ve platform ("android"; panel mesajın nereden geldiğini gösterir). Başka bir şey yok.
+     */
     fun body(message: String, email: String, appVersion: String, osVersion: String, form: DeviceForm): JSON {
         val pairs = mutableListOf<Pair<String, JSON>>("message" to JSON.of(limited(message.trim())))
         val e = email.trim()
         if (e.isNotEmpty()) pairs.add("email" to JSON.of(e))
-        pairs += listOf("app" to JSON.of(appVersion), "ios" to JSON.of(osVersion), "form" to JSON.of(form.rawValue))
+        pairs += listOf("app" to JSON.of(appVersion), "ios" to JSON.of(osVersion), "form" to JSON.of(form.rawValue), "platform" to JSON.of(AnalyticsConfig.platform))
         return JSON.Obj(OrderedMap(pairs))
     }
 
