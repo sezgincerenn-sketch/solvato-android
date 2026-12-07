@@ -16,5 +16,7 @@ class SolvatoApplication : Application() {
         ModelState(AppModel(Persistence(FileStore(File(filesDir, "kayitlar"), File(noBackupFilesDir, "kayitlar")))))
     }
     val analytics: AnalyticsService by lazy { AnalyticsService(this).also { it.attach(state.model) } }
+    /** Süreç yeni başladı: etkinliğin saklanan ekran durumu (AppRestore) yalnız bu durumda uygulanır */
+    var freshProcess = true
     val account: AccountService by lazy { AccountService(SessionStore(this)).also { it.attach(state.model) } }
 }

@@ -166,7 +166,10 @@ fun QuizScreen(model: AppModel, questions: List<Question>, noHints: Boolean = fa
             QuizRound(
                 questions, octaves, prefersPiano = model.settings.inputMode == InputMode.piano,
                 keyLabels = model.settings.keyLabels, noHints = noHints,
-            ),
+            ).also { r ->
+                // Sistem uygulamayı kapatıp açtıysa kalınan sorudan (AppRestore)
+                model.quizResume?.takeIf { it.token == model.quizToken }?.let { r.resume(it) }
+            },
         )
     }
     var showExit by remember { mutableStateOf(false) }
@@ -190,7 +193,12 @@ fun QuizScreen(model: AppModel, questions: List<Question>, noHints: Boolean = fa
 
     fun next() {
         val results = update { it.advance() }
-        if (results != null) model.completeQuiz(results) else startedAt = System.nanoTime()
+        if (results != null) {
+            model.completeQuiz(results)
+        } else {
+            startedAt = System.nanoTime()
+            model.quizResume = round.resumePoint(model.quizToken)
+        }
     }
 
     fun finish(outcome: QuizRound.Outcome) {

@@ -32,6 +32,20 @@ class QuizRound(
         private set
     var showHint = false
 
+    /** Sistem kapattıktan sonra kalınan sorudan sürer (AppRestore): cevaplanmamış sorunun başında */
+    fun resume(r: QuizResume) {
+        if (r.index !in questions.indices || r.results.size != r.index) return
+        index = r.index
+        results = r.results
+        correctStreak = r.correctStreak
+        answerState = AnswerState.pending
+        selected = null
+        showHint = false
+    }
+
+    /** Kalınan yer (QuizScreen her soru geçişinde modele yazar) */
+    fun resumePoint(token: Int): QuizResume = QuizResume(token, index, results, correctStreak)
+
     /** Değer kopyası (Swift struct gibi): ekran durumunu geri almak ve süreç ölümünden sonra yeniden kurmak için */
     fun copy(): QuizRound = QuizRound(questions, octaves, prefersPiano, keyLabels, noHints).also {
         it.index = index

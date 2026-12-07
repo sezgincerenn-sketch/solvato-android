@@ -135,6 +135,8 @@ class AppModel(
     /** Her yeni turda artar: soru ekranı sıfırdan kurulsun (aynı ekrandan yeni tura geçişte de) */
     var quizToken = 0
         private set
+    /** Soru turunda kalınan yer (QuizScreen her cevapta yazar; AppRestore saklar). Başka turun kaydı `token`dan anlaşılır. */
+    var quizResume: QuizResume? = null
     /** Her tur bitişinde artar: kutlama yoksa tur sonu sesi çalınır (web `if (!cel) playSessionDone()`) */
     var roundsCompleted = 0
         private set
@@ -344,6 +346,19 @@ class AppModel(
     val lastLesson: Lesson? get() = persistence.lastLesson()?.let { Lessons.byId(it) }
     /** Bir kaplama (açılış, tanıtım, kutlama) açık mı: geri hareketi turdan çıkmaz */
     val overlayOpen: Boolean get() = celebrate != null || showOnboarding || showSplash
+
+    /** Sistem kapattıktan sonra ekran durumuna dönüş (AppRestore) */
+    fun applyRestore(r: Restored) {
+        r.lessonId?.let { lessonId = it }
+        currentCategory = r.category
+        sessionLabel = r.label
+        game = r.game
+        r.questions?.let { sessionQuestions = it }
+        quizToken += 1
+        quizResume = r.resume?.copy(token = quizToken)
+        nav = ScreenStack(r.views.last(), r.views.dropLast(1).toMutableList())
+        notifyChanged()
+    }
 
     // Tur başlatma
     fun startQuiz(cat: FilterCategory) {
