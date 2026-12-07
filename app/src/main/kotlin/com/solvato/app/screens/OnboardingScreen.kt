@@ -616,8 +616,8 @@ private fun ColumnScope.TryStep(note: String, noteY: Int, ledger: List<Int>, tit
         Title(title)
         val shape = rounded(Radius.lg)
         Box(
-            // ölçekten değil: porte kutusu en az 170 (iOS)
-            Modifier.fillMaxWidth().heightIn(min = 170.dp)
+            // ölçekten değil: porte kutusu en az 170 (iOS); iOS'taki gibi kalan yeri doldurur (porte esnek, boşluk değil)
+            Modifier.fillMaxWidth().weight(1f).heightIn(min = 170.dp)
                 .background(ThemeColor.fill.color, shape).border(Hairline, ThemeColor.border.color, shape),
             contentAlignment = Alignment.Center,
         ) {
@@ -635,7 +635,6 @@ private fun ColumnScope.TryStep(note: String, noteY: Int, ledger: List<Int>, tit
                 )
             }
         }
-        Spacer(Modifier.weight(1f))
         QuizPianoView(
             Piano.quizKeys(answerState = state.rawValue, selectedNote = picked, showLabels = true),
             Piano.quizHeight(screenHeight, tall = false),
