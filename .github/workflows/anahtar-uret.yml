@@ -1,0 +1,34 @@
+# Google Play yükleme anahtarını bir kez üretir (Ceren'in bilgisayarı yok; anahtar Claude'un ortamından geçmesin diye
+# GitHub'ın makinesinde üretilir). Çıktı 1 gün duran "yukleme-anahtari" dosyası: içindeki üç metin depo sırlarına
+# kopyalanır (IMZA_ANAHTARI, IMZA_ADI, IMZA_SIFRESI), yukleme.jks yedek olarak güvenli bir yere (ör. Google Drive)
+# konur, sonra çıktı Actions'tan silinir. Rehber: solvato-ios docs/PLAY-REHBERI.md. Anahtar zaten varsa koşturma:
+# yeni anahtar eskisini geçersiz kılmaz ama Play yalnız kayıtlı olanı kabul eder.
+name: Yükleme anahtarı üret
+on:
+  workflow_dispatch:
+jobs:
+  uret:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Anahtar
+        run: |
+          mkdir -p cikti
+          SIFRE=$(openssl rand -base64 32 | tr -d '/+=\n' | cut -c1-32)
+          keytool -genkeypair -keystore cikti/yukleme.jks -alias solfado -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass "$SIFRE" -keypass "$SIFRE" -dname "CN=Solfado" -storetype PKCS12
+          base64 -w0 cikti/yukleme.jks > cikti/IMZA_ANAHTARI.txt
+          printf 'solfado' > cikti/IMZA_ADI.txt
+          printf '%s' "$SIFRE" > cikti/IMZA_SIFRESI.txt
+          keytool -list -v -keystore cikti/yukleme.jks -storepass "$SIFRE" | grep -E "SHA1|SHA256" | tee cikti/parmak-izi.txt
+          echo "Anahtar üretildi. Parmak izi (gizli değil):" >> "$GITHUB_STEP_SUMMARY"
+          cat cikti/parmak-izi.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yukleme-anahtari
+          path: cikti/
+          retention-days: 1

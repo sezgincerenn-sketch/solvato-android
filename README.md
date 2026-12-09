@@ -96,6 +96,8 @@ harfe çevrilir).
   numarası. Sırlar: `IMZA_ANAHTARI` (yükleme anahtarı .jks, base64), `IMZA_ADI`, `IMZA_SIFRESI`, `PLAY_HIZMET_HESABI`.
   Play ilk AAB'yi yalnız Console'dan elle kabul eder: ilk koşunun `solfado-aab` çıktısı indirilip Console › Dahili
   test'e yüklenir.
+- **Yükleme anahtarı üret** (`anahtar-uret.yml`, elle, bir kez): yükleme anahtarını GitHub'ın makinesinde üretir; 1 gün
+  duran çıktıdaki metinler yukarıdaki üç `IMZA_*` sırrına girer (solvato-ios `docs/PLAY-REHBERI.md`).
 
 ## Aşamalar
 
