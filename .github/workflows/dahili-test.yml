@@ -2,7 +2,8 @@
 # 100 kişi). Elle başlatılır: GitHub › Actions › "Dahili test" › "Run workflow" (ya da Claude başlatır).
 # Sürüm kodu 2000 + koşu numarası (iOS'la aynı düzen). Gereken depo sırları (Settings › Secrets and variables › Actions):
 # - IMZA_ANAHTARI: yükleme anahtarı (.jks) base64 olarak; IMZA_ADI: anahtar adı; IMZA_SIFRESI: şifresi
-# - PLAY_HIZMET_HESABI: Play Console API erişimindeki hizmet hesabının JSON anahtarı
+# - PLAY_HIZMET_HESABI: Play Console API erişimindeki hizmet hesabının JSON anahtarı. Yoksa AAB yalnız çıktı olarak
+#   kalır (ilk yükleme Console'dan elle yapıldığı için ilk koşuda gerekmez).
 name: Dahili test
 on:
   workflow_dispatch:
@@ -22,7 +23,7 @@ jobs:
       - name: Sırlar girilmiş mi
         run: |
           eksik=""
-          for v in IMZA_ANAHTARI IMZA_ADI IMZA_SIFRESI PLAY_HIZMET_HESABI; do
+          for v in IMZA_ANAHTARI IMZA_ADI IMZA_SIFRESI; do
             [ -n "${!v}" ] || eksik="$eksik $v"
           done
           if [ -n "$eksik" ]; then echo "Eksik depo sırrı:$eksik"; exit 1; fi
@@ -49,6 +50,7 @@ jobs:
           path: app/build/outputs/bundle/release/app-release.aab
           retention-days: 14
       - uses: r0adkll/upload-google-play@v1
+        if: env.PLAY_HIZMET_HESABI != ''
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_HIZMET_HESABI }}
           packageName: com.solvato.app
