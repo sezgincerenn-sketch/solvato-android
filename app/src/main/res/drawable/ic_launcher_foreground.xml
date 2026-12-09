@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uygulama simgesinin ön yüzü: LogoMark'taki dört piyano tuşu (üçüncüsü sarı, anahtar deliğiyle), 1024 birimlik aynı
+     geometri. Android simgeyi daireye ya da yuvarlak kareye kırptığı için tuşlar güvenli alana (ortadaki 66 dp)
+     sığacak kadar küçültüldü (0,68) ve ortalandı. Renkler: white, amber400, violet950. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.68"
+        android:scaleY="0.68"
+        android:translateX="-10">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M196,250h106a30,30 0,0 1,30 30v464a30,30 0,0 1,-30 30h-106a30,30 0,0 1,-30 -30v-464a30,30 0,0 1,30 -30z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M378,250h106a30,30 0,0 1,30 30v464a30,30 0,0 1,-30 30h-106a30,30 0,0 1,-30 -30v-464a30,30 0,0 1,30 -30z" />
+        <path android:fillColor="#FFFBBF24" android:pathData="M560,250h106a30,30 0,0 1,30 30v464a30,30 0,0 1,-30 30h-106a30,30 0,0 1,-30 -30v-464a30,30 0,0 1,30 -30z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M742,250h106a30,30 0,0 1,30 30v464a30,30 0,0 1,-30 30h-106a30,30 0,0 1,-30 -30v-464a30,30 0,0 1,30 -30z" />
+        <path android:fillColor="#FF2E1065" android:pathData="M318,250h48a22,22 0,0 1,22 22v256a22,22 0,0 1,-22 22h-48a22,22 0,0 1,-22 -22v-256a22,22 0,0 1,22 -22z" />
+        <path android:fillColor="#FF2E1065" android:pathData="M500,250h48a22,22 0,0 1,22 22v256a22,22 0,0 1,-22 22h-48a22,22 0,0 1,-22 -22v-256a22,22 0,0 1,22 -22z" />
+        <path android:fillColor="#FF2E1065" android:pathData="M682,250h48a22,22 0,0 1,22 22v256a22,22 0,0 1,-22 22h-48a22,22 0,0 1,-22 -22v-256a22,22 0,0 1,22 -22z" />
+        <!-- Anahtar deliği: daire ve aşağı genişleyen gövde -->
+        <path android:fillColor="#FF2E1065" android:pathData="M613,604a32,32 0,1 1,0 64a32,32 0,1 1,0 -64z M595,652h36l13,64h-62z" />
+    </group>
+</vector>
