@@ -72,6 +72,14 @@ Ekran görüntüleri: `./gradlew :app:testDebugUnitTest` (Robolectric + Roborazz
 → `app/build/outputs/roborazzi/{telefon,tablet}/`. CI `main`e gönderimde `ekranlar` dalına koyar. Uygulamayı burada
 derlemek için Android SDK `/opt/android-sdk` (ortamın kurulum betiği kurar, `local.properties` yazar).
 
+Uygulama simgesi: uyarlanabilir simge (`res/mipmap-anydpi-v26/ic_launcher.xml`; zemin ve tuşlar `res/drawable/
+ic_launcher_*.xml`, `LogoMark` geometrisi). Görüntüsü `SimgeTest` (`simge.png`: maskesiz, daire, yuvarlak kare).
+
+**Google Play görselleri** (`magaza/`): `scripts/magaza-gorselleri.sh` iOS'un 9 mağaza karesinin karşılığını alır,
+telefon 1233×2400 (`MagazaTelefon`, Play en çok 2:1 oran ister; olağan koşuda atlanır, `-Pmagaza` ile koşar) ve tablet
+2360×1640. `magaza/play-simge.png` (512×512, iOS simgesinden) ve `magaza/one-cikan.png` (öne çıkan görsel, 1024×500)
+elle üretildi; simge ya da logo değişirse yeniden üretilir.
+
 ### Ortak veri dosyaları
 
 iOS'tan kopyalanır, elle düzenlenmez; CI (`cekirdek-testleri.yml`) her gönderimde ve her sabah `solvato-ios` `main` ile
@@ -98,9 +106,9 @@ harfe çevrilir).
 | A2  | Tasarım sistemi (token, yazı tipi, ortak parçalar), sekmeler ve gezinme, geri tuşu                      | bitti   |
 | A3  | Karşılama, tanıtım, Ana sayfa, soru turları, tur sonucu, kutlamalar, ses ve titreşim                    | bitti¹  |
 | A4  | Öğren, İlerleme, Profil, Ayarlar, oyunlar, Ritmi Tut, öğretmen kodu, paylaşım ve haftalık rapor         | bitti   |
-| A5  | Hesap (Google) ve eşitleme, kullanım verisi, Bize yaz, hatırlatıcı, widget; sunucu ve panel değişikliği | sürüyor |
-| A6  | Tablet düzeni, TalkBack ve yazı boyutu denetimi, performans, iOS görüntüleriyle karşılaştırma           |         |
-| A7  | Play kaydı, görseller, veri güvenliği, kapalı test (12 kişi × 14 gün), yayın                            |         |
+| A5  | Hesap (Google) ve eşitleme, kullanım verisi, Bize yaz, hatırlatıcı, widget; sunucu ve panel değişikliği | bitti   |
+| A6  | Tablet düzeni, TalkBack ve yazı boyutu denetimi, performans, iOS görüntüleriyle karşılaştırma           | bitti   |
+| A7  | Play kaydı, görseller, veri güvenliği, kapalı test (12 kişi × 14 gün), yayın                            | sürüyor |
 
 ¹ Karşılama ekranı (Misafir / Google) ve tanıtımdaki hatırlatma bildirimi hesapla ve hatırlatıcıyla birlikte A5'te
 yapıldı.

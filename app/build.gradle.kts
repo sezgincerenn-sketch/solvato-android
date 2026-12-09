@@ -56,6 +56,8 @@ android {
                 // Türkçe harfli dosya adları (ders-terms-Artikülasyon) sistemin dil ayarı ne olursa olsun bozulmasın
                 it.environment("LC_ALL", "C.UTF-8")
                 it.jvmArgs("-Dfile.encoding=UTF-8", "-Dsun.jnu.encoding=UTF-8")
+                // Play mağaza görselleri yalnız istenince (-Pmagaza): olağan koşuyu uzatmasın
+                if (!project.hasProperty("magaza")) it.filter.excludeTestsMatching("*MagazaTelefon*")
             }
         }
     }

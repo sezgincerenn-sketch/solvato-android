@@ -123,10 +123,13 @@ abstract class EkranTest {
     }
 
     /**
-     * Tur sonucu ve kutlama (iOS resultShots): karma tur, her soruda "Do" (yoksa son şık) seçilerek sonuna kadar oynanır.
+     * Tur sonucu ve kutlama (iOS resultShots): karma tur, her soruda "Do" (yoksa son şık) seçilerek sonuna kadar oynanır;
+     * `correct` ise her soru doğru cevaplanır (mağaza görseli, iOS testMagaza 3).
      * Tur çekirdekte oynatılır (ana sayfa A3-4'te), sonuç ekranı ve kutlama çizilir.
      */
-    private fun resultShot(name: String, mode: ThemeMode, scenarioName: String = name, taps: List<String> = emptyList()) {
+    private fun resultShot(
+        name: String, mode: ThemeMode, scenarioName: String = name, taps: List<String> = emptyList(), correct: Boolean = false,
+    ) {
         AudioOutput.disabled = true
         val m = scenario(scenarioName)
         m.startQuiz(FilterCategory.all)
@@ -134,7 +137,7 @@ abstract class EkranTest {
         var results: List<SessionResult>? = null
         while (results == null) {
             val q = r.question
-            val a = if (r.usesPiano) "Do" else q.options.firstOrNull { it.startsWith("Do") } ?: q.options.last()
+            val a = if (correct) q.correctAnswer else if (r.usesPiano) "Do" else q.options.firstOrNull { it.startsWith("Do") } ?: q.options.last()
             r.answer(a, 2400)
             results = r.advance()
         }
@@ -506,6 +509,7 @@ abstract class EkranTest {
 
     @Test fun sonuc() = resultShot("sonuc", ThemeMode.dark)
     @Test fun sonucAcik() = resultShot("sonuc", ThemeMode.light)
+    @Test fun sonucTam() = resultShot("sonuc-tam", ThemeMode.dark, scenarioName = "sonuc", taps = listOf("Devam"), correct = true)
     @Test fun kutlama() = resultShot("kutlama", ThemeMode.dark)
     @Test fun kutlamaAcik() = resultShot("kutlama", ThemeMode.light)
     // Widget önerisi (iOS testWidgetOnerisi): hedefe 5 soru kalmış, seri sürüyor; kutlama kapanınca öneri kartı ve
@@ -539,4 +543,14 @@ class TelefonEkranlari : EkranTest() {
 @Config(qualifiers = "sw820dp-w1180dp-h820dp-land-xhdpi")
 class TabletEkranlari : EkranTest() {
     override val device = "tablet"
+}
+
+/**
+ * Google Play telefon görselleri: Play uzun kenarın kısa kenarın en çok iki katı olmasını ister (393×852 bunu aşar);
+ * 411×800 dp, 1233×2400 piksel. Olağan koşuda atlanır; `./gradlew :app:testDebugUnitTest -Pmagaza --tests …`
+ * (scripts/magaza-gorselleri.sh).
+ */
+@Config(qualifiers = "w411dp-h800dp-xxhdpi")
+class MagazaTelefon : EkranTest() {
+    override val device = "magaza"
 }
