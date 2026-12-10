@@ -4,10 +4,13 @@
 // AnalyticsState'te. Uygulama nesnesi kurar, ekranlar LocalAnalytics'ten okur (tanıtımdaki Gizlilik kartı, Ayarlar ›
 // Diğer). Ekran testlerinde servis verilmez: anahtar kayıttan okunur, hiçbir şey kaydedilmez ve gitmez. Analitik ağ
 // isteği yalnız bu dosyada ve yalnız AnalyticsConfig.serverBase adresine; kullanım verisi kapalıyken hiç çağrılmaz.
+// Google Play'in test cihazlarında (lansman öncesi rapor robotu, Firebase Test Lab) hiçbir şey gönderilmez: robotlar
+// panelde kurulum gibi görünüyordu (Ceren, 10 Aralık).
 package com.solvato.app
 
 import android.content.Context
 import android.os.Build
+import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +49,7 @@ class AnalyticsService(private val context: Context) {
 
     private var state = AnalyticsState()
     private var model: AppModel? = null
-    private val live = AnalyticsConfig.serverBase != null
+    private val live = AnalyticsConfig.serverBase != null && !testLab(context)
     private var sending = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -175,6 +178,10 @@ class AnalyticsService(private val context: Context) {
         }.getOrDefault(false)
     }
 }
+
+/** Google'ın test cihazı mı: Firebase Test Lab bu sistem ayarını "true" yapar (Play lansman öncesi raporu da orada koşar) */
+private fun testLab(context: Context): Boolean =
+    runCatching { Settings.System.getString(context.contentResolver, "firebase.test.lab") == "true" }.getOrDefault(false)
 
 /** Ekranların kullandığı anahtar: servis yoksa (ekran testleri) kayıttan okunur, değiştirilince yalnız ekranda */
 fun AnalyticsService?.isEnabled(model: AppModel): Boolean =
