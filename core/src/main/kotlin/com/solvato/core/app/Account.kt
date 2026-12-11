@@ -13,10 +13,10 @@ object AccountConfig {
     val serverBase: String? = "https://solvato.solfado.workers.dev"
     /**
      * Google Cloud Console'daki web OAuth istemcisinin kimliği ("…apps.googleusercontent.com"): Credential Manager kimlik
-     * belgesini bu kimliğe hedefli verir, sunucu `GOOGLE_WEB_CLIENT_ID` ile doğrular. Ceren istemciyi açınca girilir
-     * (android.md "Google Play hazırlığı" 2); o zamana kadar hesap kapalı.
+     * belgesini bu kimliğe hedefli verir, sunucu `GOOGLE_WEB_CLIENT_ID` ile doğrular (Solfado projesi, "Solfado web";
+     * Ceren, 11 Aralık). Android istemcileri paket adı + Play imzalama ve yükleme anahtarlarının SHA-1'iyle açıldı.
      */
-    val googleWebClientId: String? = null
+    val googleWebClientId: String? = "874226265896-8cpsp0rcn1822uo7nbm0466lh79dms2i.apps.googleusercontent.com"
 
     val enabled: Boolean get() = serverBase != null && googleWebClientId != null
 }

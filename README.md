@@ -54,7 +54,7 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
   `ChoiceRow` / `LinkRow` / `SettingsGroup` (alt sayfada seçim), `CodeField`, `panel` / `labeledClick` (`ui/Panel.kt`).
   `account/` (A5): `AccountService` (giriş, hesap açma, çıkış, silme, eşitleme; `LocalAccount`), `AccountNetwork`
   (Keystore'la şifreli oturum anahtarı, sunucu istekleri, Credential Manager ile Google girişi), `AccountViews`
-  (karşılama, Hesap aç, yaş, Ayarlar › Hesap). Hesap `AccountConfig.googleWebClientId` girilene dek kapalı.
+  (karşılama, Hesap aç, yaş, Ayarlar › Hesap). Hesap açık (`AccountConfig.googleWebClientId`, 11 Aralık).
   `AnalyticsService.kt`: kullanım verisi (sıra, toplu gönderim, anahtar, güncelleme bildirimi; `LocalAnalytics`).
   Ağ isteği yalnız kendi sunucumuza ve yalnız bu üç yerden.
 - `Reminder.kt`: günlük hatırlatma bildirimi (AlarmManager; alarm çalınca ertesi güne yeniden kurulur, telefon yeniden
