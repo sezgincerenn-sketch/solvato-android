@@ -1,0 +1,28 @@
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|İpucu (76×29 dp @ 1076,78)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Do# tuşu (34×118 dp @ 47,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Re# tuşu (34×118 dp @ 103,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Fa# tuşu (34×118 dp @ 213,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Sol# tuşu (34×118 dp @ 268,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|La# tuşu (34×118 dp @ 324,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Do# tuşu (34×118 dp @ 434,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Re# tuşu (34×118 dp @ 489,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Fa# tuşu (34×118 dp @ 600,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Sol# tuşu (34×118 dp @ 655,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|La# tuşu (34×118 dp @ 710,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Do# tuşu (34×118 dp @ 821,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Re# tuşu (34×118 dp @ 876,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Fa# tuşu (34×118 dp @ 986,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Sol# tuşu (34×118 dp @ 1042,618)
+DENETIM|soru-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|La# tuşu (34×118 dp @ 1097,618)
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 2 basılabilir öğe|Do tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|Re tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|Mi tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|Fa tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|Sol tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|La tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|Si tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|Do# tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|Re# tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|Fa# tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|Sol# tuşu
+DENETIM|soru-light-yatay|TEKRAR|Aynı adla 3 basılabilir öğe|La# tuşu

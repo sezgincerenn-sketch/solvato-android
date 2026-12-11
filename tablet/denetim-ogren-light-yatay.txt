@@ -1,0 +1,5 @@
+DENETIM|ogren-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Konu ara (742×20 dp @ 234,169)
+DENETIM|ogren-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Ana sayfa (100×36 dp @ 422,12)
+DENETIM|ogren-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|İlerleme (86×36 dp @ 524,12)
+DENETIM|ogren-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Öğren (75×36 dp @ 612,12)
+DENETIM|ogren-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Profil (68×36 dp @ 690,12)

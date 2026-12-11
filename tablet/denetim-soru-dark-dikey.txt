@@ -1,0 +1,22 @@
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|İpucu (76×29 dp @ 716,146)
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Do# tuşu (35×118 dp @ 49,910)
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Re# tuşu (35×118 dp @ 106,910)
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Fa# tuşu (35×118 dp @ 220,910)
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Sol# tuşu (35×118 dp @ 277,910)
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|La# tuşu (35×118 dp @ 334,910)
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Do# tuşu (35×118 dp @ 449,910)
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Re# tuşu (35×118 dp @ 506,910)
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Fa# tuşu (35×118 dp @ 620,910)
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Sol# tuşu (35×118 dp @ 677,910)
+DENETIM|soru-dark-dikey|ALAN|Dokunma alanı 44 dp'den küçük|La# tuşu (35×118 dp @ 734,910)
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|Re tuşu
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|Mi tuşu
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|Fa tuşu
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|Sol tuşu
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|La tuşu
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|Si tuşu
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|Do# tuşu
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|Re# tuşu
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|Fa# tuşu
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|Sol# tuşu
+DENETIM|soru-dark-dikey|TEKRAR|Aynı adla 2 basılabilir öğe|La# tuşu
