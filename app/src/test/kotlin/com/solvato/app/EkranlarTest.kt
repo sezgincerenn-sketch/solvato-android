@@ -546,11 +546,10 @@ class TabletEkranlari : EkranTest() {
 }
 
 /**
- * Google Play telefon görselleri: Play uzun kenarın kısa kenarın en çok iki katı olmasını ister (393×852 bunu aşar);
- * 411×800 dp, 1233×2400 piksel. Olağan koşuda atlanır; `./gradlew :app:testDebugUnitTest -Pmagaza --tests …`
- * (scripts/magaza-gorselleri.sh).
+ * Çerçeveli mağaza görsellerinin tableti (scripts/magaza-cerceve.py): iOS'un iPad kareleri gibi dikey, 820×1180 dp,
+ * 1640×2360 piksel. Yalnız -Pmagaza ile.
  */
-@Config(qualifiers = "w411dp-h800dp-xxhdpi")
-class MagazaTelefon : EkranTest() {
-    override val device = "magaza"
+@Config(qualifiers = "sw820dp-w820dp-h1180dp-port-xhdpi")
+class MagazaTablet : EkranTest() {
+    override val device = "magaza-tablet"
 }

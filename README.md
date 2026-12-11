@@ -75,9 +75,11 @@ derlemek için Android SDK `/opt/android-sdk` (ortamın kurulum betiği kurar, `
 Uygulama simgesi: uyarlanabilir simge (`res/mipmap-anydpi-v26/ic_launcher.xml`; zemin ve tuşlar `res/drawable/
 ic_launcher_*.xml`, `LogoMark` geometrisi). Görüntüsü `SimgeTest` (`simge.png`: maskesiz, daire, yuvarlak kare).
 
-**Google Play görselleri** (`magaza/`): `scripts/magaza-gorselleri.sh` iOS'un 9 mağaza karesinin karşılığını alır,
-telefon 1233×2400 (`MagazaTelefon`, Play en çok 2:1 oran ister; olağan koşuda atlanır, `-Pmagaza` ile koşar) ve tablet
-2360×1640. `magaza/play-simge.png` (512×512, iOS simgesinden) ve `magaza/one-cikan.png` (öne çıkan görsel, 1024×500)
+**Google Play görselleri** (`magaza/`): `scripts/magaza-gorselleri.sh` iOS'un 9 App Store karesinin karşılığını,
+aynı tasarımla (renkli zemin, iki satır başlık, cihaz çerçevesi, büyütülmüş eğik kart, ilk karede Solfie) üretir:
+ekranları çeker (`TelefonEkranlari`, dikey tablet `MagazaTablet`, `MagazaSolfie`; son ikisi olağan koşuda atlanır,
+`-Pmagaza` ile koşar), `scripts/magaza-cerceve.py` birleştirir. Telefon 1080×1920, tablet 1500×2000; başlıklar ve kart
+kesitleri betikte. `magaza/play-simge.png` (512×512, iOS simgesinden) ve `magaza/one-cikan.png` (öne çıkan görsel, 1024×500)
 elle üretildi; simge ya da logo değişirse yeniden üretilir.
 
 ### Ortak veri dosyaları
