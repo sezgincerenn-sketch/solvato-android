@@ -79,6 +79,8 @@ dependencies {
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    // Yedek giriş penceresi (Credential Manager "[16]" verince); Credential Manager'ın Google eklentisi zaten getiriyor
+    implementation("com.google.android.gms:play-services-auth:21.1.1")
 
     // Yalnız testlerde (uygulamaya girmez)
     testImplementation("junit:junit:4.13.2")

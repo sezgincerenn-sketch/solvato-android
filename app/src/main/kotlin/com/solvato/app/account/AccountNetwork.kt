@@ -1,11 +1,14 @@
 // Hesabın ağ ve kimlik katmanı (iOS Account/AccountNetwork.swift; hesap.md, android.md "Hesap"): oturum anahtarı
 // Android Keystore'daki bir anahtarla şifrelenip yedeklenmeyen klasörde (yalnız bu cihaz), kendi sunucumuza HTTPS
-// istekleri (çerez ve önbellek yok) ve Google ile giriş (Credential Manager; kimlik belgesi web istemci kimliğine
+// istekleri (çerez ve önbellek yok) ve Google ile giriş (Credential Manager, olmazsa eski hesap penceresi; kimlik belgesi web istemci kimliğine
 // hedefli). Uygulamada hesap ağ isteği yalnız bu dosyada ve yalnız AccountConfig.serverBase adresine gider. Misafirde
 // ve hesap kapalıyken hiç çağrılmaz.
 package com.solvato.app.account
 
 import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -14,10 +17,14 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
+import com.google.android.gms.common.api.ApiException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.solvato.core.JSON
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
@@ -27,6 +34,8 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlin.coroutines.resume
+import com.google.android.gms.auth.api.signin.GoogleSignIn as LegacyGoogleSignIn
 
 // MARK: Oturum anahtarı
 /** Oturum anahtarı: Keystore anahtarıyla AES-GCM; dosya yedeklenmeyen klasörde, anahtar cihazdan çıkmaz */
@@ -149,10 +158,12 @@ object GoogleSignIn {
             // Google uygulamayı tanıyamayınca (Cloud'daki Android istemcisi: paket adı ya da SHA-1) pencere açılmadan
             // "[16] Account reauth failed" ile "vazgeçildi" der; bu bir hata, kullanıcıya "giriş yapılamadı" gösterilir
             // (Ceren, 14 Aralık: düğmeye dokununca hiçbir şey olmuyordu)
+            // Bu durumda (iki testçide, 14 Aralık: "user_canceled-16") Google'ın eski hesap seçme penceresiyle bir kez
+            // daha denenir; o da olmazsa kodu "eski-<durum>" olur (10 = imza ya da istemci ayarı)
             val m = e.errorMessage?.toString().orEmpty()
             if (m.startsWith("[16]") || m.contains("reauth", ignoreCase = true)) {
                 lastCode = code(e.type, e.errorMessage)
-                throw AccountError.Failed
+                return legacy(activity, webClientId)
             }
             throw AccountError.Cancelled
         } catch (e: GetCredentialException) {
@@ -171,5 +182,49 @@ object GoogleSignIn {
             throw AccountError.Failed
         }
         return Credential(g.idToken, g.givenName)
+    }
+
+    /**
+     * Yedek yol: Google Play hizmetlerinin eski hesap seçme penceresi (play-services-auth; Credential Manager'ın
+     * Google eklentisiyle zaten uygulamada). Aynı web istemci kimliğine hedefli kimlik belgesi döner. Pencereyi her
+     * seferinde göstermek için önce eski oturum unutulur. Kullanıcı kapatırsa "vazgeçildi".
+     */
+    private suspend fun legacy(context: Context, webClientId: String): Credential {
+        val activity = context.componentActivity() ?: throw AccountError.Failed
+        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(webClientId)
+            .requestProfile()
+            .build()
+        val client = LegacyGoogleSignIn.getClient(activity, options)
+        suspendCancellableCoroutine { k -> client.signOut().addOnCompleteListener { if (k.isActive) k.resume(Unit) } }
+        val data = suspendCancellableCoroutine { k ->
+            val key = "solvato_google_giris_" + System.nanoTime()
+            lateinit var launcher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>
+            launcher = activity.activityResultRegistry.register(key, ActivityResultContracts.StartActivityForResult()) {
+                launcher.unregister()
+                if (k.isActive) k.resume(it.data)
+            }
+            k.invokeOnCancellation { launcher.unregister() }
+            launcher.launch(client.signInIntent)
+        }
+        val account = try {
+            LegacyGoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
+        } catch (e: ApiException) {
+            if (e.statusCode == GoogleSignInStatusCodes.SIGN_IN_CANCELLED) throw AccountError.Cancelled
+            lastCode = "eski-${e.statusCode}"
+            throw AccountError.Failed
+        }
+        val token = account?.idToken
+        if (token.isNullOrBlank()) {
+            lastCode = "eski-belge"
+            throw AccountError.Failed
+        }
+        return Credential(token, account.givenName)
+    }
+
+    private tailrec fun Context.componentActivity(): ComponentActivity? = when (this) {
+        is ComponentActivity -> this
+        is ContextWrapper -> baseContext.componentActivity()
+        else -> null
     }
 }
