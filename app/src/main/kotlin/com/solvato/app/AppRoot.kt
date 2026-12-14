@@ -37,6 +37,9 @@ import com.solvato.app.widget.WidgetBridge
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.ui.platform.LocalConfiguration
 import com.solvato.app.design.AppTypeSize
 import com.solvato.app.design.LocalAppearance
 import com.solvato.app.design.TypeSizeLimit
@@ -113,6 +116,21 @@ fun AppRoot() {
             tablet -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             v.allowsLandscape -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
             else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+    }
+    // Telefon yan çevrilince durum çubuğu gizlenir (iPhone'da da yan düzende görünmez); soru ekranındaki mesaj alanına yer
+    // kalır (Ceren, 14 Aralık: ipucu kesiliyordu). Kenardan kaydırınca bir süre görünür. Dik ekranda ya da tablette geri gelir.
+    val landscapePhone = !tablet && LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
+    SideEffect {
+        activity?.window?.let { w ->
+            WindowCompat.getInsetsController(w, view).apply {
+                if (landscapePhone) {
+                    systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    hide(WindowInsetsCompat.Type.statusBars())
+                } else {
+                    show(WindowInsetsCompat.Type.statusBars())
+                }
+            }
         }
     }
     // Ana sayfa ipuçları: Ana sayfada, açılış/tanıtım/kutlama kapalıyken, bir kez (settings.coachDone)

@@ -136,6 +136,11 @@ object GoogleSignIn {
         val result = try {
             CredentialManager.create(activity).getCredential(activity, request)
         } catch (e: GetCredentialCancellationException) {
+            // Google uygulamayı tanıyamayınca (Cloud'daki Android istemcisi: paket adı ya da SHA-1) pencere açılmadan
+            // "[16] Account reauth failed" ile "vazgeçildi" der; bu bir hata, kullanıcıya "giriş yapılamadı" gösterilir
+            // (Ceren, 14 Aralık: düğmeye dokununca hiçbir şey olmuyordu)
+            val m = e.errorMessage?.toString().orEmpty()
+            if (m.startsWith("[16]") || m.contains("reauth", ignoreCase = true)) throw AccountError.Failed
             throw AccountError.Cancelled
         } catch (e: GetCredentialException) {
             throw AccountError.Failed
