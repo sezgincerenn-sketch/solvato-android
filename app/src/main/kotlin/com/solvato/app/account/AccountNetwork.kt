@@ -130,9 +130,19 @@ class AccountServer(private val base: String) {
 object GoogleSignIn {
     data class Credential(val idToken: String, val givenName: String?)
 
+    /** Son hatanın kısa kodu ("Giriş yapılamadı (kod: …)"): Credential Manager hata türü ve Google'ın [sayı] kodu */
+    var lastCode: String? = null
+
+    private fun code(type: String, message: CharSequence?): String {
+        val t = type.substringAfterLast('.').removePrefix("TYPE_").lowercase()
+        val n = Regex("^\\[(\\d+)]").find(message?.toString().orEmpty())?.groupValues?.get(1)
+        return if (n != null) "$t-$n" else t
+    }
+
     suspend fun run(activity: Context, webClientId: String): Credential {
         val option = GetSignInWithGoogleOption.Builder(webClientId).build()
         val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        lastCode = null
         val result = try {
             CredentialManager.create(activity).getCredential(activity, request)
         } catch (e: GetCredentialCancellationException) {
@@ -140,16 +150,24 @@ object GoogleSignIn {
             // "[16] Account reauth failed" ile "vazgeçildi" der; bu bir hata, kullanıcıya "giriş yapılamadı" gösterilir
             // (Ceren, 14 Aralık: düğmeye dokununca hiçbir şey olmuyordu)
             val m = e.errorMessage?.toString().orEmpty()
-            if (m.startsWith("[16]") || m.contains("reauth", ignoreCase = true)) throw AccountError.Failed
+            if (m.startsWith("[16]") || m.contains("reauth", ignoreCase = true)) {
+                lastCode = code(e.type, e.errorMessage)
+                throw AccountError.Failed
+            }
             throw AccountError.Cancelled
         } catch (e: GetCredentialException) {
+            lastCode = code(e.type, e.errorMessage)
             throw AccountError.Failed
         }
         val c = result.credential
-        if (c !is CustomCredential || c.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) throw AccountError.Failed
+        if (c !is CustomCredential || c.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+            lastCode = "tur"
+            throw AccountError.Failed
+        }
         val g = try {
             GoogleIdTokenCredential.createFrom(c.data)
         } catch (e: Exception) {
+            lastCode = "belge"
             throw AccountError.Failed
         }
         return Credential(g.idToken, g.givenName)

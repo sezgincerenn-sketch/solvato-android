@@ -125,7 +125,7 @@ fun AccountChoice(
                 // Aynı sayfada kalınır, mesaj yok
                 AccountService.Outcome.Cancelled -> Unit
                 AccountService.Outcome.Offline -> message = AccountText.offline
-                AccountService.Outcome.Failed -> message = AccountText.failed
+                AccountService.Outcome.Failed -> message = AccountText.failed(account.lastErrorCode)
             }
         }
     }

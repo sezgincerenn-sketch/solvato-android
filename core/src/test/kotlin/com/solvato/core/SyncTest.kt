@@ -351,6 +351,8 @@ class SyncTest {
 
     @Test fun texts() {
         assertEquals("Apple ile giriş yapıldı", AccountText.signedIn(AccountProvider.apple))
+        assertEquals("Giriş yapılamadı. Biraz sonra yeniden dene. (kod: no_credential-10)", AccountText.failed("no_credential-10"))
+        assertEquals(AccountText.failed, AccountText.failed(null))
         assertEquals("Google ile giriş yapıldı · Az önce eşitlendi", AccountText.statusLine(AccountProvider.google, SyncStatus.synced))
         assertEquals("Solfado'ya hoş geldin", AccountText.welcomeTitle)
         assertEquals("Girişsiz başlarsın; ilerlemen bu cihazda tutulur.", AccountText.guestNote)

@@ -89,13 +89,25 @@ class AccountService(
     }
 
     // MARK: Giriş
+    /** Son giriş hatasının kısa kodu; mesajda gösterilir (AccountText.failed(code)) */
+    var lastErrorCode: String? = null
+        private set
+
     suspend fun signIn(activity: Context): Outcome {
         val server = server ?: return Outcome.Failed
         val clientId = AccountConfig.googleWebClientId ?: return Outcome.Failed
         if (busy) return Outcome.Failed
         busy = true
         try {
-            val c = GoogleSignIn.run(activity, clientId)
+            lastErrorCode = null
+            val c = try {
+                GoogleSignIn.run(activity, clientId)
+            } catch (e: AccountError) {
+                lastErrorCode = GoogleSignIn.lastCode
+                throw e
+            }
+            // Bundan sonraki hata sunucunun (kimlik belgesi reddedildi ya da sunucu cevap vermedi)
+            lastErrorCode = "sunucu"
             val res = server.send("POST", AccountAPI.Path.google, AccountAPI.googleBody(c.idToken))
             return when (val r = AccountAPI.authResult(res)) {
                 is AccountAPI.AuthResult.Session -> {

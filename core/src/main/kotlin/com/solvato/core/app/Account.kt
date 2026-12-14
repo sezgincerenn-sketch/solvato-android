@@ -147,6 +147,8 @@ object AccountText {
     const val google = "Google ile devam et"
     const val offline = "İnternet bağlantısı yok. Misafir olarak devam edip sonra Ayarlar'dan hesap açabilirsin."
     const val failed = "Giriş yapılamadı. Biraz sonra yeniden dene."
+    /** Android: hata kodu mesajın sonunda; testçi ekran görüntüsü gönderince sebep görünsün (Ceren, 14 Aralık) */
+    fun failed(code: String?): String = if (code.isNullOrBlank()) failed else "$failed (kod: $code)"
     /** Gizlilik duyurusu (hesap sayfasında) */
     const val privacyNote =
         "Yeni: isteğe bağlı hesap. Hesap açarsan ilerlemen ve ayarların sunucumuzda saklanır; e-posta adresin ve doğum yılın saklanmaz. Misafirken hiçbir şey gönderilmez."
