@@ -133,6 +133,13 @@ fun AppRoot() {
             }
         }
     }
+    // Toplam çalışma süresi (iOS AppRoot): turlarda, oyunlarda ve derslerde, uygulama öndeyken sayılır. Ekran değişince
+    // o ana kadarki süre eklenir; öne gelme ve arka plana geçme MainActivity onStart/onStop'ta (Android'de eksikti;
+    // 15 Aralık: panelde süre hep 0'dı)
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(v) {
+        model.updateStudyClock(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED), System.currentTimeMillis() / 1000.0)
+    }
     // Ana sayfa ipuçları: Ana sayfada, açılış/tanıtım/kutlama kapalıyken, bir kez (settings.coachDone)
     val coach = androidx.compose.runtime.remember { CoachState() }
     var coachIndex by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }

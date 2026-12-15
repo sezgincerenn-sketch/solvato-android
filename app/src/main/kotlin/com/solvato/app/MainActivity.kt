@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        (application as SolvatoApplication).state.model.updateStudyClock(true, System.currentTimeMillis() / 1000.0)
         if (stopped) {
             val app = application as SolvatoApplication
             app.account.resume()
@@ -88,6 +89,8 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         stopped = true
+        // Çalışma süresi: o ana kadarki süre eklenir, saat durur (öne gelince onStart'ta yeniden başlar)
+        (application as SolvatoApplication).state.model.updateStudyClock(false, System.currentTimeMillis() / 1000.0)
         AudioOutput.pause()
         (application as SolvatoApplication).account.flush()
         (application as SolvatoApplication).analytics.flush()
