@@ -211,7 +211,9 @@ object GoogleSignIn {
             LegacyGoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
         } catch (e: ApiException) {
             if (e.statusCode == GoogleSignInStatusCodes.SIGN_IN_CANCELLED) throw AccountError.Cancelled
-            lastCode = "eski-${e.statusCode}"
+            // 10 = Google uygulamanın imzasını tanımadı: telefonun gördüğü imzaların SHA-1 başı ve sonu da gösterilir
+            // (Cloud'daki Android istemcileriyle karşılaştırmak için; 16 Aralık)
+            lastCode = "eski-${e.statusCode}" + if (e.statusCode == 10) " " + signatureTags(activity) else ""
             throw AccountError.Failed
         }
         val token = account?.idToken
@@ -220,6 +222,29 @@ object GoogleSignIn {
             throw AccountError.Failed
         }
         return Credential(token, account.givenName)
+    }
+
+    /** Uygulamanın imza sertifikalarının SHA-1'i kısaltılmış: ilk 2 ve son 2 bayt ("DA2E-8765"); geçmiş dahil */
+    @Suppress("DEPRECATION")
+    private fun signatureTags(context: Context): String = try {
+        val pm = context.packageManager
+        val certs = if (android.os.Build.VERSION.SDK_INT >= 28) {
+            val si = pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo
+            when {
+                si == null -> emptyList()
+                si.hasMultipleSigners() -> si.apkContentsSigners.toList()
+                else -> si.signingCertificateHistory.toList()
+            }
+        } else {
+            pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNATURES).signatures?.toList().orEmpty()
+        }
+        certs.joinToString(",") { c ->
+            val d = java.security.MessageDigest.getInstance("SHA-1").digest(c.toByteArray())
+            fun h(b: Byte) = "%02X".format(b)
+            h(d[0]) + h(d[1]) + "-" + h(d[d.size - 2]) + h(d[d.size - 1])
+        }.ifEmpty { "imza?" }
+    } catch (e: Exception) {
+        "imza?"
     }
 
     private tailrec fun Context.componentActivity(): ComponentActivity? = when (this) {
