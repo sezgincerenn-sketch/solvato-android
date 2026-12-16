@@ -210,10 +210,11 @@ object GoogleSignIn {
         val account = try {
             LegacyGoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
         } catch (e: ApiException) {
-            if (e.statusCode == GoogleSignInStatusCodes.SIGN_IN_CANCELLED) throw AccountError.Cancelled
-            // 10 = Google uygulamanın imzasını tanımadı: telefonun gördüğü imzaların SHA-1 başı ve sonu da gösterilir
-            // (Cloud'daki Android istemcileriyle karşılaştırmak için; 16 Aralık)
-            lastCode = "eski-${e.statusCode}" + if (e.statusCode == 10) " " + signatureTags(activity) else ""
+            // Hesap seçildiği halde pencere "vazgeçildi" (12501) diye kapanabiliyor (Google uygulamayı tanımayınca; 16
+            // Aralık, testçi hesaba dokundu, mesaj çıkmadı): bu da hata olarak gösterilir. 10 ve 12501'de telefonun
+            // gördüğü imzaların SHA-1 başı ve sonu da yazılır (Cloud'daki Android istemcileriyle karşılaştırmak için)
+            val sign = e.statusCode == 10 || e.statusCode == GoogleSignInStatusCodes.SIGN_IN_CANCELLED
+            lastCode = "eski-${e.statusCode}" + if (sign) " " + signatureTags(activity) else ""
             throw AccountError.Failed
         }
         val token = account?.idToken
