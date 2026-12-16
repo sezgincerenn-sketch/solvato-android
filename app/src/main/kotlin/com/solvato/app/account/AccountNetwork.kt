@@ -210,11 +210,10 @@ object GoogleSignIn {
         val account = try {
             LegacyGoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
         } catch (e: ApiException) {
-            // Hesap seçildiği halde pencere "vazgeçildi" (12501) diye kapanabiliyor (Google uygulamayı tanımayınca; 16
-            // Aralık, testçi hesaba dokundu, mesaj çıkmadı): bu da hata olarak gösterilir. 10 ve 12501'de telefonun
-            // gördüğü imzaların SHA-1 başı ve sonu da yazılır (Cloud'daki Android istemcileriyle karşılaştırmak için)
-            val sign = e.statusCode == 10 || e.statusCode == GoogleSignInStatusCodes.SIGN_IN_CANCELLED
-            lastCode = "eski-${e.statusCode}" + if (sign) " " + signatureTags(activity) else ""
+            if (e.statusCode == GoogleSignInStatusCodes.SIGN_IN_CANCELLED) throw AccountError.Cancelled
+            // 10 = Google uygulamanın imzasını tanımadı: Cloud'da imza zincirindeki her Play anahtarının Android
+            // istemcisi olmalı (16 Aralık; PLAY-REHBERI 5. adım)
+            lastCode = "eski-${e.statusCode}"
             throw AccountError.Failed
         }
         val token = account?.idToken
@@ -223,29 +222,6 @@ object GoogleSignIn {
             throw AccountError.Failed
         }
         return Credential(token, account.givenName)
-    }
-
-    /** Uygulamanın imza sertifikalarının SHA-1'i kısaltılmış: ilk 2 ve son 2 bayt ("DA2E-8765"); geçmiş dahil */
-    @Suppress("DEPRECATION")
-    private fun signatureTags(context: Context): String = try {
-        val pm = context.packageManager
-        val certs = if (android.os.Build.VERSION.SDK_INT >= 28) {
-            val si = pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo
-            when {
-                si == null -> emptyList()
-                si.hasMultipleSigners() -> si.apkContentsSigners.toList()
-                else -> si.signingCertificateHistory.toList()
-            }
-        } else {
-            pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNATURES).signatures?.toList().orEmpty()
-        }
-        certs.joinToString(",") { c ->
-            val d = java.security.MessageDigest.getInstance("SHA-1").digest(c.toByteArray())
-            fun h(b: Byte) = "%02X".format(b)
-            h(d[0]) + h(d[1]) + "-" + h(d[d.size - 2]) + h(d[d.size - 1])
-        }.ifEmpty { "imza?" }
-    } catch (e: Exception) {
-        "imza?"
     }
 
     private tailrec fun Context.componentActivity(): ComponentActivity? = when (this) {
