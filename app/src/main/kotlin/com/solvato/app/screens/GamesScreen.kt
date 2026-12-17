@@ -235,7 +235,11 @@ fun ChallengeGameScreen(model: AppModel) {
                 ) {
                     val ch = ChallengeCode.decode(code)
                     if (ch == null) err = GameScreens.invalidCode
-                    else model.startGame(GameContext.ChallengeGame(ch.category, ch.level, ch.seed, ch))
+                    else {
+                        // Tur bitip bu ekrana dönülünce kod kutusu boş olsun; aynı kod yanlışlıkla yeniden oynanmasın
+                        code = ""
+                        model.startGame(GameContext.ChallengeGame(ch.category, ch.level, ch.seed, ch))
+                    }
                 }
             }
         }
