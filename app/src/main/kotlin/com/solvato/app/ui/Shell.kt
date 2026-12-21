@@ -272,7 +272,7 @@ fun TopicLink(
     }
 }
 
-// MARK: Turdan çıkış onayı
+// MARK: Onay penceresi
 
 /** Test, akor ve Ritmi Tut ekranlarının çarpısı ve sistem geri tuşu bunu açar; açıkken geri tuşu onayı kapatır (Devam et) */
 @Composable
@@ -281,13 +281,29 @@ fun ExitConfirm(
     text: String = "Bu turdaki cevapların kaydedilmeyecek.",
     onStay: () -> Unit,
     onExit: () -> Unit,
+) = ConfirmDialog(title, text, pane = "Turdan çık", primary = "Devam et", onPrimary = onStay, secondary = "Çık", onSecondary = onExit)
+
+/**
+ * Ortadaki küçük pencere: başlık, metin, solda ana düğme (mor), sağda ikinci düğme. Sistem geri tuşu `onBack`
+ * (verilmezse ana düğme). Turdan çıkış onayı ve tur sonundaki "Puan ver" penceresi (puan-ver.md).
+ */
+@Composable
+fun ConfirmDialog(
+    title: String,
+    text: String,
+    pane: String,
+    primary: String,
+    onPrimary: () -> Unit,
+    secondary: String,
+    onSecondary: () -> Unit,
+    onBack: () -> Unit = onPrimary,
 ) {
-    BackHandler(onBack = onStay)
+    BackHandler(onBack = onBack)
     Box(
         Modifier.fillMaxSize()
             .background(ThemeColor.scrim.color)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-            .semantics { paneTitle = "Turdan çık" },
+            .semantics { paneTitle = pane },
         contentAlignment = Alignment.Center,
     ) {
         val shape = rounded(Radius.lg)
@@ -313,15 +329,15 @@ fun ExitConfirm(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s2_5.dp)) {
                 Text(
-                    "Devam et",
-                    Modifier.weight(1f).plainClick(onClick = onStay).cssGradient(BrandGradient.primaryFlat, btn).padding(Space.s3.dp),
+                    primary,
+                    Modifier.weight(1f).plainClick(onClick = onPrimary).cssGradient(BrandGradient.primaryFlat, btn).padding(Space.s3.dp),
                     style = AppText.ui(FontSize.sm, FontWeight.bold),
                     color = Brand.onPrimary.color,
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    "Çık",
-                    Modifier.weight(1f).plainClick(onClick = onExit)
+                    secondary,
+                    Modifier.weight(1f).plainClick(onClick = onSecondary)
                         .background(ThemeColor.fillStrong.color, btn)
                         .border(Hairline, ThemeColor.border.color, btn)
                         .padding(Space.s3.dp),

@@ -3,7 +3,8 @@
 // <ders>", "Hatalarını tekrar et" / "Yeni tur" ve "Bitir". Yazılar çekirdekteki ResultContent'ten (testli). Kutlama
 // penceresi (CelebrationView) ve ünvan kartı (RankCardView, Profil'de de) aynı dosyada.
 // Tek seferlik "Serini koru" (hatırlatma) ve "Serini ana ekranda gör" (widget önerisi, "Nasıl eklenir?" penceresi) kartları
-// Solfie'nin altında.
+// Solfie'nin altında. Koşullar tutunca ~1 sn sonra "Solfado'yu beğendin mi?" penceresi (puan-ver.md; iOS'ta Apple'ın
+// penceresi, android.md "Bilinçli farklar"); "Puan ver" Google Play'deki Solfado sayfasını açar.
 package com.solvato.app.screens
 
 import androidx.compose.animation.core.Animatable
@@ -81,6 +82,11 @@ import com.solvato.app.widget.WidgetBridge
 import com.solvato.core.ReminderOffer
 import com.solvato.core.ReminderText
 import com.solvato.core.WidgetOffer
+import com.solvato.core.ReviewAsk
+import com.solvato.core.AppStoreLink
+import com.solvato.app.ui.ConfirmDialog
+import android.content.Intent
+import android.net.Uri
 import com.solvato.app.design.AppText
 import com.solvato.app.design.boxShadow
 import com.solvato.app.design.color
@@ -175,6 +181,15 @@ fun ResultScreen(model: AppModel) {
         }
     }
     if (widgetHowTo) WidgetHowToSheet { widgetHowTo = false }
+    /** Puan ver penceresi: sonuç önce görünsün; testlerde ve ekran görüntüsü alımında model kapalı (TestScenario) */
+    var reviewAsk by remember { mutableStateOf(false) }
+    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
+    LaunchedEffect(Unit) {
+        if (!model.reviewAskDue(version)) return@LaunchedEffect
+        delay((ReviewAsk.delay * 1000).toLong())
+        reviewAsk = true
+        model.markReviewAsked(version)
+    }
     val violet = PaletteColor.violet500.opacity(0.3)
     Box(
         Modifier.fillMaxSize()
@@ -317,6 +332,19 @@ fun ResultScreen(model: AppModel) {
                     Text("Bitir", style = AppText.ui(FontSize.sm, FontWeight.semibold), color = ThemeColor.textSubtle.color)
                 }
             }
+        }
+        if (reviewAsk) {
+            ConfirmDialog(
+                ReviewAsk.title, ReviewAsk.text, pane = ReviewAsk.title,
+                primary = ReviewAsk.rate,
+                onPrimary = {
+                    reviewAsk = false
+                    model.markReviewAsked(version, rated = true)
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppStoreLink.url))) }
+                },
+                secondary = ReviewAsk.later, onSecondary = { reviewAsk = false },
+                onBack = { reviewAsk = false },
+            )
         }
     }
 }
