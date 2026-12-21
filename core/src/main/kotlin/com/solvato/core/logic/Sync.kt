@@ -158,7 +158,7 @@ object Sync {
     /** Eşitlenen ayar alanları. Eşitlenmeyenler (cihaza özgü): hatırlatma ve saati, tanıtım ve ipuçlarının görülmesi… */
     val settingsKeys = listOf(
         "soundKeys", "notes", "timer", "haptics", "inputMode", "keyLabels", "dailyGoal", "level", "clef", "levelProgress",
-        "name", "avatarColor", "joinedAt", "teacherCode", "topics", "showRestTopics", "teacherRole",
+        "name", "avatarColor", "joinedAt", "teacherCode", "topics", "showRestTopics", "teacherRole", "solvato_notesBass",
     )
 
     /** Boş istatistik (sıfırlanmış kayıtla aynı biçim) */

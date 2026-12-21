@@ -48,8 +48,13 @@ enum class TeacherRole(val rawValue: String) {
 data class Settings(
     /** Tüm sesler (tuş, doğru/yanlış, kutlama) */
     var soundKeys: Boolean = true,
-    /** Nota sorularında çıkacak notalar (öğretmen önerisi); varsayılan hepsi */
+    /**
+     * Nota sorularında çıkacak notalar (öğretmen önerisi); varsayılan hepsi. Sol anahtarı listesi (anahtar adı `notes`
+     * eskisinden kalma, yeniden adlandırılmaz; ogretmen-kodu-2.md)
+     */
     var notes: List<String> = allNotes,
+    /** Fa anahtarı soruları için ayrı liste (`solvato_notesBass`); eski kayıtta yoksa sol listesiyle aynı */
+    var notesBass: List<String> = allNotes,
     /** Zaman yarışı: soru başına süre */
     var timer: Boolean = false,
     var haptics: Boolean = true,
@@ -98,6 +103,9 @@ data class Settings(
         showRestTopics = false
     }
 
+    /** Anahtarın nota listesi: fa anahtarı soruları `notesBass`'tan, diğerleri `notes`'tan */
+    fun notes(clef: Clef?): List<String> = if (clef == Clef.bass) notesBass else notes
+
     /** Akor turunun seviyesi (Uzman yalnız Çalışma'da) */
     val effectiveChordLevel: Int get() = min(level, 3)
 
@@ -108,6 +116,7 @@ data class Settings(
                 listOf(
                     "soundKeys" to JSON.of(soundKeys),
                     "notes" to JSON.Arr(notes.map { JSON.of(it) }),
+                    "solvato_notesBass" to JSON.Arr(notesBass.map { JSON.of(it) }),
                     "timer" to JSON.of(timer),
                     "haptics" to JSON.of(haptics),
                     "reminder" to JSON.of(reminder),
@@ -143,9 +152,11 @@ data class Settings(
             if (j.obj == null) return null
             val d = Settings()
             fun strs(x: JSON?): List<String>? = x?.array?.let { a -> a.map { it.string ?: return null } }
+            val notes = strs(j["notes"]) ?: d.notes
             return Settings(
                 soundKeys = j["soundKeys"]?.bool ?: d.soundKeys,
-                notes = strs(j["notes"]) ?: d.notes,
+                notes = notes,
+                notesBass = strs(j["solvato_notesBass"]) ?: notes,
                 timer = j["timer"]?.bool ?: d.timer,
                 haptics = j["haptics"]?.bool ?: d.haptics,
                 reminder = j["reminder"]?.bool ?: d.reminder,

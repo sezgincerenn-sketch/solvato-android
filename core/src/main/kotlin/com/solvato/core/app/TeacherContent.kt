@@ -50,17 +50,27 @@ enum class TeacherSection {
 }
 
 object TeacherFlow {
-    const val invalidMessage = "Kod geçersiz. 6 karakteri kontrol et."
+    const val invalidMessage = "Kod geçersiz. Karakterleri kontrol et."
 
-    /** Kod kutusuna yazılan metin: büyük harf, 6 karakter, üçüncüden sonra tire kendiliğinden (R31) */
-    fun sanitize(input: String): String = formatCodeInput(input, 6, 3)
+    /** Kod kutusuna yazılan metin: büyük harf, en çok 7 karakter (eski kod 6), üçüncüden sonra tire kendiliğinden (R31) */
+    fun sanitize(input: String): String = formatCodeInput(input, TeacherCode.length, 3)
 
-    /** "Kodu yapıştır": panodaki metinden öğretmen kodu (R30) */
-    fun pasted(text: String): String = codeFromPaste(text, 6, 3)
+    /**
+     * "Kodu yapıştır": panodaki metinden öğretmen kodu, 7 ya da eski 6 karakterli (R30). Mesajda 7 harfli bir sözcük
+     * ("Solvato") koda benzeyebilir: önce geçerli bir kod olan sözcük aranır, yoksa uzunluğu tutan ilk sözcük.
+     */
+    fun pasted(text: String): String {
+        val lengths = listOf(TeacherCode.length, TeacherCode.legacyLength)
+        val valid = text.split(Regex("\\s+")).filter { it.isNotEmpty() }.firstOrNull { w ->
+            normalizeCode(w).size in lengths && TeacherCode.decode(w) != null
+        }
+        return codeFromPaste(valid ?: text, lengths, 3)
+    }
 
     /** Öğretmen tarafı kendi ayarlarıyla dolu başlar; hedef listede yoksa 10 */
     fun initialSetup(s: Settings): TeacherSetup = TeacherSetup(
         s.notes, s.clef, s.level, if (s.dailyGoal in TeacherCode.goals) s.dailyGoal else 10, s.keyLabels, s.topics,
+        s.notesBass,
     )
 
     data class Applied(val code: String, val setup: TeacherSetup)
@@ -71,6 +81,7 @@ object TeacherFlow {
         val clean = TeacherCode.encode(setup)
         if (setup.level != s.level) s.levelProgress = LevelProgress(0, 0)
         s.notes = setup.notes
+        s.notesBass = setup.notesBass
         s.clef = setup.clef
         s.level = setup.level
         s.dailyGoal = setup.dailyGoal

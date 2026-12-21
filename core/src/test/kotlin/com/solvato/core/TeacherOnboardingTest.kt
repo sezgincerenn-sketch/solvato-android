@@ -10,12 +10,25 @@ import kotlin.test.assertTrue
 
 class TeacherLegalTest {
     @Test fun sanitize() {
-        assertEquals("ABC-DEF", TeacherFlow.sanitize("abc-defgh"))
+        assertEquals("ABC-DEFG", TeacherFlow.sanitize("abc-defgh"))
         assertEquals("K7M", TeacherFlow.sanitize("k7m"))
         assertEquals("K7M-2", TeacherFlow.sanitize("k7m2"))
         assertEquals("K7M-2QX", TeacherFlow.sanitize("K7M2QX"))
         assertEquals("K7M", TeacherFlow.sanitize("K7M-"))
         assertEquals("7M2-QX", TeacherFlow.sanitize("ç7m 2qx!"))
+        // 7 haneli yeni kod (ogretmen-kodu-2.md); tire yine üçüncüden sonra
+        assertEquals("K7M-2QXA", TeacherFlow.sanitize("k7m2qxa"))
+        assertEquals("K7M-2QXA", TeacherFlow.sanitize("K7M-2QXAB"))
+    }
+
+    /** Yapıştırmada 6 ve 7 haneli kod tanınır */
+    @Test fun pasteBothLengths() {
+        assertEquals("NN9-97S", TeacherFlow.pasted("Kod: NN9-97S\nçalış"))
+        assertEquals("NN9-97S", TeacherFlow.pasted("NN997S"))
+        assertEquals("UXE-Y5A7", TeacherFlow.pasted("UXE-Y5A7\n\n🎹 Solfado"))
+        assertEquals("UXE-Y5A7", TeacherFlow.pasted("merhaba UXEY5A7 kod"))
+        assertTrue(TeacherCode.decode(TeacherFlow.pasted("NN9-97S")) != null)
+        assertTrue(TeacherCode.decode(TeacherFlow.pasted("UXE-Y5A7")) != null)
     }
 
     @Test fun shareAndPaste() {

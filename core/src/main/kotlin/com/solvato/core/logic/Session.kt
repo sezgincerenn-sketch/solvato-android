@@ -49,23 +49,31 @@ object Session {
         // Diyez & Bemol turunu kullanıcı kendisi seçtiyse seviyeden bağımsız
         val accidentals = bank.filter { it.accidental != null && clefOk(it) }
 
-        // Çalışılacak notalar: nota sorularını süz, şıkları da bu notalardan kur
-        val enabled = settings.notes.ifEmpty { allNotes }
-        val noteSet = enabled.toSet()
-        val limited = enabled.size < allNotes.size
+        // Çalışılacak notalar: nota sorularını süz, şıkları da bu notalardan kur. Sol anahtarı sorusu sol listesinden,
+        // fa anahtarı sorusu fa listesinden (ogretmen-kodu-2.md); iki liste aynıysa eskisiyle aynı sonuç
+        fun enabled(clef: Clef?): List<String> = settings.notes(clef).ifEmpty { allNotes }
+        val treble = enabled(Clef.treble)
+        val bass = enabled(Clef.bass)
+        val trebleSet = treble.toSet()
+        val bassSet = bass.toSet()
+        fun noteSet(clef: Clef?): Set<String> = if (clef == Clef.bass) bassSet else trebleSet
+        fun isLimited(clef: Clef?): Boolean = noteSet(clef).size < allNotes.size
+        val limited = treble.size < allNotes.size || bass.size < allNotes.size
         fun limitNotes(qs: List<Question>): List<Question> {
             if (!limited) return qs
-            return qs.filter { it.category != QuestionCategory.noteIdentification || (it.noteName ?: it.correctAnswer) in noteSet }
+            return qs.filter {
+                it.category != QuestionCategory.noteIdentification || (it.noteName ?: it.correctAnswer) in noteSet(it.clef)
+            }
                 .map { q ->
-                    if (q.category != QuestionCategory.noteIdentification) return@map q
-                    val others = shuffled(enabled.filter { it != q.correctAnswer }, r).take(3)
+                    if (q.category != QuestionCategory.noteIdentification || !isLimited(q.clef)) return@map q
+                    val others = shuffled(enabled(q.clef).filter { it != q.correctAnswer }, r).take(3)
                     q.copy(options = stableSorted(listOf(q.correctAnswer) + others) { a, b -> noteIndex(a) < noteIndex(b) })
                 }
         }
-        // Diyez/bemolde temel nota seçili notalardan biri (çok az kalırsa kısıtlama yok)
+        // Diyez/bemolde temel nota o anahtarın seçili notalarından biri (çok az kalırsa kısıtlama yok)
         fun limitAccidentals(qs: List<Question>): List<Question> {
             if (!limited) return qs
-            val f = qs.filter { (it.noteName ?: "") in noteSet }
+            val f = qs.filter { (it.noteName ?: "") in noteSet(it.clef) }
             return if (f.size >= 6) f else qs
         }
 

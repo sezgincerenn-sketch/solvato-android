@@ -59,6 +59,30 @@ object SettingsText {
     fun notesValue(notes: List<String>): String =
         if (notes.size >= allNotes.size) "Hepsi" else allNotes.filter { it in notes }.joinToString(" ")
 
+    /**
+     * Ayarlar'daki "Çalışılacak notalar" satırı: anahtar seçimine göre; iki anahtarda listeler farklıysa
+     * "Sol: Hepsi · Fa: Do Re Mi" (ogretmen-kodu-2.md)
+     */
+    fun notesValue(s: Settings): String = when (s.clef) {
+        ClefChoice.treble -> notesValue(s.notes)
+        ClefChoice.bass -> notesValue(s.notesBass)
+        ClefChoice.both ->
+            if (s.notes == s.notesBass) notesValue(s.notes) else "Sol: ${notesValue(s.notes)} · Fa: ${notesValue(s.notesBass)}"
+    }
+
+    /** Çalışılacak notalar ekranının bir bölümü */
+    data class NotesSection(val clef: Clef, val title: String)
+
+    /** Çalışılacak notalar ekranının bölümleri: öğrencinin anahtar seçimine göre sol, fa ya da ikisi */
+    fun notesSections(clef: ClefChoice): List<NotesSection> {
+        val all = listOf(NotesSection(Clef.treble, "Sol anahtarı"), NotesSection(Clef.bass, "Fa anahtarı"))
+        return when (clef) {
+            ClefChoice.treble -> listOf(all[0])
+            ClefChoice.bass -> listOf(all[1])
+            ClefChoice.both -> all
+        }
+    }
+
     /** Seviye seçimi (`s` değişir): farklı seviyede sayaç sıfırlanır, aynı seviyede dokunulmaz */
     fun setLevel(l: Int, s: Settings) {
         if (l == s.level) return

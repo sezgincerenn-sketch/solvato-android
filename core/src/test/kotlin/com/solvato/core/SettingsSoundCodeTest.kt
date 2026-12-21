@@ -102,6 +102,46 @@ class ProfileSettingsTest {
         assertEquals(s, Settings.from(JSON.parse(json)))
     }
 
+    /** Fa anahtarı listesi (ogretmen-kodu-2.md): anahtarı `solvato_notesBass`; eski kayıtta yoksa sol listesiyle aynı */
+    @Test fun notesBassStorage() {
+        val old = Settings.from(JSON.parse("""{"notes":["Do","Re","Mi"]}"""))!!
+        assertEquals(listOf("Do", "Re", "Mi"), old.notesBass)
+        val s = Settings()
+        s.notesBass = listOf("Do", "Re", "Mi")
+        val json = s.json.serialized
+        assertTrue(json.contains(""""solvato_notesBass":["Do","Re","Mi"]"""), json)
+        assertFalse(json.contains(""""notesBass""""), json)
+        assertEquals(s, Settings.from(JSON.parse(json)))
+        assertTrue("solvato_notesBass" in Sync.settingsKeys)
+        assertEquals(listOf("Do", "Re", "Mi"), Sync.settingsFields(s)["solvato_notesBass"]?.strings)
+    }
+
+    /** Çalışılacak notalar satırı ve ekranın bölümleri anahtar seçimine göre (ogretmen-kodu-2.md) */
+    @Test fun notesValueAndSections() {
+        val s = Settings()
+        s.notesBass = listOf("Do", "Re", "Mi")
+        s.clef = ClefChoice.both
+        assertEquals("Sol: Hepsi · Fa: Do Re Mi", SettingsText.notesValue(s))
+        s.clef = ClefChoice.treble
+        assertEquals("Hepsi", SettingsText.notesValue(s))
+        s.clef = ClefChoice.bass
+        assertEquals("Do Re Mi", SettingsText.notesValue(s))
+        s.notes = listOf("Do", "Re", "Mi")
+        s.clef = ClefChoice.both
+        assertEquals("Do Re Mi", SettingsText.notesValue(s))
+        assertEquals(listOf("Sol anahtarı", "Fa anahtarı"), SettingsText.notesSections(ClefChoice.both).map { it.title })
+        assertEquals(listOf(Clef.treble), SettingsText.notesSections(ClefChoice.treble).map { it.clef })
+        assertEquals(listOf(Clef.bass), SettingsText.notesSections(ClefChoice.bass).map { it.clef })
+        // Ana sayfada fa kartı fa listesini söyler, sol kartı kendi listesini
+        val h = Settings()
+        h.notesBass = listOf("Do", "Re", "Mi")
+        val home = HomeContent(AppStats(), h, null, Now())
+        val subs = mutableMapOf<String, String>()
+        for (g in home.groups) for (r in g.rows) if (r is HomeContent.Row.CategoryRow) subs[r.category.key.rawValue] = r.category.sub
+        assertEquals("Sadece Do Re Mi", subs["bass"])
+        assertTrue(subs["treble"] != null && subs["treble"] != "Sadece Do Re Mi")
+    }
+
     @Test fun rowValues() {
         assertEquals("20 soru", SettingsText.goalValue(20))
         assertEquals(listOf(10, 20, 30, 50), SettingsText.goalOptions.map { it.value })
@@ -238,6 +278,7 @@ class CodeGameTest {
     private fun setup(j: JSON) = TeacherSetup(
         j["notes"]!!.strings, ClefChoice.from(j["clef"]!!.string)!!, j["level"]!!.int!!,
         j["dailyGoal"]!!.int!!, j["keyLabels"]!!.bool!!, j["topics"]!!.strings,
+        j["notesBass"]?.strings ?: j["notes"]!!.strings,
     )
 
     private fun checkTeacher(code: String, web: JSON, label: String) {
@@ -247,12 +288,67 @@ class CodeGameTest {
 
     @Test fun teacherCode() {
         val g = Golden.load("ogretmen-kodu")
+        // Eski 6 haneli kodlar (web'den): hâlâ okunur, tek nota listesi iki anahtara da yazılır
         for (row in g["valid"]!!.array!!) {
-            assertEquals(row["code"]?.string, TeacherCode.encode(setup(row["setup"]!!)))
+            assertEquals(row["code"]?.string, TeacherCode.encodeLegacy(setup(row["setup"]!!)))
             checkTeacher(row["code"]!!.string!!, row["decoded"]!!, "geçerli")
+            if (row["decoded"]!!.isNull) continue
+            val d = TeacherCode.decode(row["code"]!!.string!!)!!
+            assertEquals(d.notes, d.notesBass)
+            // Yeniden kodlanınca 7 haneli olur, aynı ayarı verir
+            assertEquals(7, normalizeCode(TeacherCode.encode(d)).size)
+            assertEquals(d, TeacherCode.decode(TeacherCode.encode(d)))
         }
         for (row in g["random"]!!.array!!) checkTeacher(row["code"]!!.string!!, row["decoded"]!!, "rastgele")
         for (row in g["odd"]!!.array!!) checkTeacher(row["code"]!!.string!!, row["decoded"]!!, "bozuk")
+        // Yeni 7 haneli kodlar (ogretmen-kodu-2.md): ayrı sol ve fa listesi
+        for (row in g["valid7"]!!.array!!) {
+            assertEquals(row["code"]?.string, TeacherCode.encode(setup(row["setup"]!!)))
+            checkTeacher(row["code"]!!.string!!, row["decoded"]!!, "geçerli 7")
+            assertEquals(row["describe"]?.strings, TeacherCode.describe(setup(row["setup"]!!)))
+        }
+        for (row in g["odd7"]!!.array!!) checkTeacher(row["code"]!!.string!!, row["decoded"]!!, "bozuk 7")
+    }
+
+    /** Doküman örneği: sol tümü, fa Do Re Mi; kod 7 haneli, açıklama iki satır, uygulanınca iki liste ayrı */
+    @Test fun separateClefNotes() {
+        val t = TeacherSetup(allNotes, ClefChoice.both, 1, 10, false, emptyList(), listOf("Do", "Re", "Mi"))
+        val code = TeacherCode.encode(t)
+        assertEquals(8, code.length)
+        assertEquals('-', code[3])
+        assertTrue("Sol anahtarı: Tüm notalar" in TeacherCode.describe(t))
+        assertTrue("Fa anahtarı: Do Re Mi" in TeacherCode.describe(t))
+        val s = Settings()
+        assertTrue(TeacherFlow.apply(code, s) != null)
+        assertEquals(allNotes, s.notes)
+        assertEquals(listOf("Do", "Re", "Mi"), s.notesBass)
+
+        // Bu ayarla fa anahtarı sorularında yalnız Do Re Mi; sol anahtarında hepsi çıkabilir
+        val bassNames = mutableSetOf<String>()
+        val trebleNames = mutableSetOf<String>()
+        for (seed in 1..60) {
+            for (cat in listOf(FilterCategory.all, FilterCategory.bass, FilterCategory.treble)) {
+                for (q in Session.pick(cat, s, seededRandom(seed.toUInt()))) {
+                    if (q.category != QuestionCategory.noteIdentification) continue
+                    val name = q.noteName ?: q.correctAnswer
+                    if (q.clef == Clef.bass) {
+                        bassNames += name
+                        if (q.accidental == null) assertTrue(q.options.all { it in listOf("Do", "Re", "Mi") }, "${q.options}")
+                    } else {
+                        trebleNames += name
+                    }
+                }
+            }
+        }
+        assertEquals(setOf("Do", "Re", "Mi"), bassNames)
+        assertEquals(allNotes.toSet(), trebleNames)
+
+        // Aynı listeler tek satır
+        val same = TeacherSetup(listOf("Do", "Re", "Mi"), ClefChoice.both, 1, 10, false, emptyList())
+        assertTrue("Notalar: Do Re Mi" in TeacherCode.describe(same))
+        // Tek anahtarda yalnız o anahtarın listesi
+        assertTrue("Notalar: Do Re Mi" in TeacherCode.describe(t.copy(clef = ClefChoice.bass)))
+        assertTrue("Tüm notalar" in TeacherCode.describe(t.copy(clef = ClefChoice.treble)))
     }
 
     private fun challenge(j: JSON) = Challenge(
@@ -323,6 +419,8 @@ class CodeGameTest {
             s.level = sj["level"]!!.int!!
             s.clef = ClefChoice.from(sj["clef"]!!.string)!!
             s.notes = sj["notes"]!!.strings
+            // Web'de tek liste vardı: iki anahtara da geçer
+            s.notesBass = sj["notesBass"]?.strings ?: s.notes
             s.topics = sj["topics"]!!.strings
             val category = FilterCategory.from(row["category"]!!.string)!!
             val r = seededRandom(row["seed"]!!.double!!.toLong().toUInt())

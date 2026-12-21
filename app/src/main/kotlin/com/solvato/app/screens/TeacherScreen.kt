@@ -114,7 +114,7 @@ private fun StudentPart(model: AppModel) {
             Muted("İstediğin zaman Ayarlar'dan değiştirebilirsin.")
         } else {
             CodeField(
-                code, { code = it }, err, { err = it }, "ABC-DEF", "Öğretmen kodu", "Uygula",
+                code, { code = it }, err, { err = it }, "ABC-DEFG", "Öğretmen kodu", "Uygula",
                 TeacherFlow::sanitize, TeacherFlow::pasted,
             ) {
                 val s = model.settings.copy()
@@ -158,8 +158,15 @@ private fun TeacherPart(setup: TeacherSetup, onChange: (TeacherSetup) -> Unit) {
         }
         Label("Seviye")
         Segmented(setup.level, listOf(1, 2, 3).map { it to (QuestionLevel.labels[it] ?: "") }, SegmentedSize.sm) { onChange(setup.copy(level = it)) }
-        Label("Çalışılacak notalar")
-        NotesPicker(setup.notes) { onChange(setup.copy(notes = it)) }
+        // Anahtara göre sol ve fa listesi ayrı (ogretmen-kodu-2.md)
+        if (setup.showsTrebleNotes) {
+            Label("Sol anahtarı notaları")
+            NotesPicker(setup.notes) { onChange(setup.copy(notes = it)) }
+        }
+        if (setup.showsBassNotes) {
+            Label("Fa anahtarı notaları")
+            NotesPicker(setup.notesBass) { onChange(setup.copy(notesBass = it)) }
+        }
         Label("Günlük hedef")
         Segmented(setup.dailyGoal, TeacherCode.goals.map { it to "$it soru" }, SegmentedSize.sm) { onChange(setup.copy(dailyGoal = it)) }
         Label("Tuşlarda nota adları")

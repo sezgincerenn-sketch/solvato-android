@@ -132,7 +132,12 @@ class HomeContent(stats: AppStats, s: Settings, daily: DailyRecord?, now: Now) {
         sectionTitle = if (teacherPick) "Öğretmeninin seçtiği konular" else "Pratik Kategorileri"
 
         // Konular: öğretmen konu seçtiyse seçilenler üstte, diğerleri "Diğer konular" altında
-        val limitedNotes = s.notes.size < 7
+        // Sol ve fa anahtarı kartında o anahtarın nota listesi daraltıldıysa "Sadece Do Re Mi"
+        fun limitedSub(key: FilterCategory): String? {
+            if (key != FilterCategory.treble && key != FilterCategory.bass) return null
+            val n = s.notes(if (key == FilterCategory.bass) Clef.bass else Clef.treble)
+            return if (n.size < allNotes.size) "Sadece ${n.joinToString(" ")}" else null
+        }
         fun assigned(k: String): Boolean =
             !teacherPick || k in s.topics || (k == "accidentals" && ("treble" in s.topics || "bass" in s.topics))
         val ca = stats.categoryAccuracy
@@ -147,7 +152,7 @@ class HomeContent(stats: AppStats, s: Settings, daily: DailyRecord?, now: Now) {
         val cats = baseCategories.map { (key, label, sub, color, icon) ->
             Category(
                 key, label,
-                if ((key == FilterCategory.treble || key == FilterCategory.bass) && limitedNotes) "Sadece ${s.notes.joinToString(" ")}" else sub,
+                limitedSub(key) ?: sub,
                 color, icon, accs[key] ?: Tally.zero,
             )
         }

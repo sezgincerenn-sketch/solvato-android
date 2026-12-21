@@ -30,6 +30,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +61,7 @@ import com.solvato.core.AccountText
 import com.solvato.core.AnalyticsText
 import com.solvato.core.AppModel
 import com.solvato.core.AppView
+import com.solvato.core.Clef
 import com.solvato.core.FontSize
 import com.solvato.core.FontWeight
 import com.solvato.core.HelpContent
@@ -107,7 +110,7 @@ fun SettingsScreen(model: AppModel) {
                 model.editSettings { it.clef = c }
             }
             SettingsDivider()
-            LinkRow("Çalışılacak notalar", value = SettingsText.notesValue(s.notes)) { model.go(AppView.notes) }
+            LinkRow("Çalışılacak notalar", value = SettingsText.notesValue(s)) { model.go(AppView.notes) }
         }
         SettingsGroup("Sorular") {
             ChoiceRow("Cevap yöntemi", s.inputMode, SettingsText.inputOptions.map { Triple(it.value, it.label, null) }) { m ->
@@ -242,17 +245,31 @@ fun NotesPicker(value: List<String>, onChange: (List<String>) -> Unit) {
     }
 }
 
-/** Ayarlar › Çalışılacak notalar: seçim ayarlara hemen yazılır; altında bugünkü açıklama */
+/**
+ * Ayarlar › Çalışılacak notalar (ogretmen-kodu-2.md): sol ve fa anahtarı için ayrı listeler; anahtar seçimine göre
+ * bölüm görünür. Seçim ayarlara hemen yazılır; altında açıklama.
+ */
 @Composable
 fun NotesSettingsScreen(model: AppModel) {
     observedModel()
-    val notes = model.settings.notes
+    val s = model.settings
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(start = Space.s5.dp, end = Space.s5.dp, top = Space.s2.dp, bottom = Space.s8.dp),
-        verticalArrangement = Arrangement.spacedBy(Space.s4.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.s6.dp),
     ) {
-        NotesPicker(notes) { n -> model.editSettings { it.notes = n } }
-        Text(SettingsText.notesSummary(notes), style = AppText.ui(FontSize.sm).lineHeight(1.5), color = ThemeColor.textMuted.color)
+        for (section in SettingsText.notesSections(s.clef)) {
+            val notes = s.notes(section.clef)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s3.dp)) {
+                Text(
+                    section.title, Modifier.semantics { heading() },
+                    style = AppText.ui(FontSize.sm, FontWeight.semibold), color = ThemeColor.textSecondary.color,
+                )
+                NotesPicker(notes) { n ->
+                    model.editSettings { if (section.clef == Clef.bass) it.notesBass = n else it.notes = n }
+                }
+                Text(SettingsText.notesSummary(notes), style = AppText.ui(FontSize.sm).lineHeight(1.5), color = ThemeColor.textMuted.color)
+            }
+        }
     }
 }

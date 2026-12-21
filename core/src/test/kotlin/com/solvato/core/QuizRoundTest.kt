@@ -205,8 +205,9 @@ class InputFuzzTest {
     private fun checkTeacher(input: String) {
         val typed = TeacherFlow.sanitize(input)
         val pasted = TeacherFlow.pasted(input)
-        assertTrue(typed.length <= 7)
-        assertTrue(pasted.length <= 7)
+        // en çok 8 karakter (7 + tire)
+        assertTrue(typed.length <= 8)
+        assertTrue(pasted.length <= 8)
         for (code in listOf(input, typed, pasted)) {
             val s = Settings()
             s.level = 2
