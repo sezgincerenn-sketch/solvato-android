@@ -219,7 +219,8 @@ private fun FifthsCircle(selected: Int, onSelect: (Int) -> Unit) {
 private fun SliceLabel(slot: FifthsSlot, on: Boolean, d: Dp, small: Boolean, onClick: () -> Unit) {
     val color = if (on) ThemeColor.text.color else ThemeColor.textSecondary.color
     val outerSize = if (small) FontSize.sm else FontSize.md
-    val innerSize = if (small) FontSize.xs else FontSize.sm
+    // İç halka adları her boyda küçük: alttaki Re♯/Mi♭ m komşularına değmesin
+    val innerSize = FontSize.xs
     val a = (slot.angle - 90) * PI / 180
     val half = d.value.toDouble() / 2
     fun at(radius: Double) = Offset((half + radius * half * cos(a)).toFloat(), (half + radius * half * sin(a)).toFloat())
