@@ -126,6 +126,7 @@ object Lessons {
             Lesson("rhythm-values", LessonSection.rhythm, "Nota değerleri", "Birlik, ikilik, dörtlük… kaç vuruş?", IconName.waves, CategoryColor.rhythm.base),
             Lesson("rhythm-rests", LessonSection.rhythm, "Sus işaretleri", "Her notanın aynı süren bir susu var", IconName.waves, CategoryColor.rhythm.base),
             Lesson("rhythm-dotted", LessonSection.rhythm, "Noktalı notalar", "Nokta, notaya yarısı kadar süre ekler", IconName.waves, CategoryColor.rhythm.base),
+            Lesson("rhythm-cities", LessonSection.rhythm, "Şehirlerle ritim", "Van, Tatvan, Ankara… heceyle ritim", IconName.waves, CategoryColor.rhythm.base),
             Lesson("chords-build", LessonSection.chords, "Majör ve minör nasıl kurulur", "Yarım ses sayarak akor formülleri", IconName.piano, CategoryColor.chords.base),
         )
         for (lv in 1..4) {
@@ -134,6 +135,7 @@ object Lessons {
                 CategoryColor.chords.base,
             )
         }
+        l += Lesson("chords-fifths", LessonSection.chords, "Beşliler çemberi", "Tonların sırası, diyez ve bemolleri", IconName.target, CategoryColor.chords.base)
         for (g in Terms.groups) {
             l += Lesson("terms-${g.group}", LessonSection.terms, g.group, g.sample, IconName.type, CategoryColor.terms.base)
         }

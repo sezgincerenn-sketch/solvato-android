@@ -305,6 +305,16 @@ object NotationLayout {
         )
     }
 
+    /**
+     * Porte çizgisi olmadan tek vuruşluk nota grubu ("Şehirlerle ritim" satırları): aynı çizim, yalnız notalar; her
+     * satırda aynı yükseklik (y 24–76), genişlik notalar kadar
+     */
+    fun rhythmFigure(score: String): Drawing {
+        val items = notation(score).items.drop(5)
+        val box = Smufl.box(items) ?: Box(0.0, 0.0, 40.0, 0.0)
+        return Drawing(ViewBox(box.minX - 3, 24.0, box.maxX - box.minX + 6, 52.0), items, Drawing.Sizing(height = 40.0))
+    }
+
     /** Terim soruları partisyonda nasıl görünüyorsa (web termScore); çizilemeyecekse null */
     fun termScore(display: String): String? {
         val d = display.trim()

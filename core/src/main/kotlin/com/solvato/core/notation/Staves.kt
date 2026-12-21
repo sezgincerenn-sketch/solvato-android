@@ -136,6 +136,44 @@ object Staves {
         return Drawing(ViewBox(0.0, 24.0, w, 72.0), items, Drawing.Sizing())
     }
 
+    /**
+     * Beşliler çemberi kartı: sol anahtarı, donanım ve dizinin 8 notası (birlik nota başı); çalan nota mor.
+     * Donanım yerleri: diyezler Fa5 Do5 Sol5 Re5 La4 Mi5 Si4, bemoller Si4 Mi5 La4 Re5 Sol4 Do5 Fa4.
+     */
+    fun keyScale(key: KeySpelling, notes: List<SpelledNote>, highlight: Int? = null): Drawing {
+        val sharpPos = listOf(3 to 5, 0 to 5, 4 to 5, 1 to 5, 5 to 4, 2 to 5, 6 to 4)
+        val flatPos = listOf(6 to 4, 2 to 5, 5 to 4, 1 to 5, 4 to 4, 0 to 5, 3 to 4)
+        val sharp = key.signature > 0
+        val accName = if (sharp) "accidentalSharp" else "accidentalFlat"
+        val n = abs(key.signature)
+        val accStep = Smufl.width(accName) + 2
+        val firstAcc = 50.0
+        val firstNote = firstAcc + n * accStep + 20
+        val gap = 27.0
+        val headW = Smufl.width("noteheadWhole")
+        val w = firstNote + (max(notes.size, 1) - 1) * gap + headW + 16
+        val items = staffLines.map<Double, DrawItem> { DrawItem.Line(6.0, it, w - 6, it, line, 1.2, true) }.toMutableList()
+        items += DrawItem.Glyph("gClef", 12.0, 70.0, fill = ink)
+        for (i in 0 until n) {
+            val (letter, oct) = if (sharp) sharpPos[i] else flatPos[i]
+            val y = SpelledNote(letter, 0, oct).trebleY
+            items += DrawItem.Glyph(accName, firstAcc + i * accStep, y, fill = ink)
+        }
+        val accent = Paint.theme(ThemeColor.violetText)
+        notes.forEachIndexed { i, note ->
+            val x = firstNote + i * gap
+            val y = note.trebleY
+            // Ek çizgiler: Do4 (90) ve üstte La5 (30), Do6 (20)
+            val ledgers = mutableListOf<Double>()
+            if (y >= 90) ledgers += 90.0
+            if (y <= 30) ledgers += 30.0
+            if (y <= 20) ledgers += 20.0
+            for (l in ledgers) items += DrawItem.Line(x - 4, l, x + headW + 4, l, line, 1.2, true)
+            items += DrawItem.Glyph("noteheadWhole", x, y, fill = if (highlight == i) accent else ink)
+        }
+        return Drawing(ViewBox(0.0, 10.0, w, 92.0), items, Drawing.Sizing(maxWidth = 384.0, notationShadow = true))
+    }
+
     /** Metin içindeki küçük anahtar ikonu (web ClefIcon); renk çevredeki yazının rengi */
     fun clefIcon(clef: Clef, size: Double = 20.0): Drawing {
         val name = if (clef == Clef.treble) "gClef" else "fClef"

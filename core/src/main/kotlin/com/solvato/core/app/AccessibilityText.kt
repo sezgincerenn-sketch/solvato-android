@@ -3,6 +3,8 @@
 // öğede okunmaz.
 package com.solvato.core
 
+import kotlin.math.abs
+
 object AccessibilityText {
     /** Widget'ın dokunma ipucu; widget'ın kendi metni WidgetContent.accessibilityLabel */
     const val widgetTapHint = "Bugünün turunu başlatır."
@@ -54,6 +56,21 @@ object AccessibilityText {
 
     /** Kartın tek öğe olarak okunuşu: boş parçalar atlanır, virgülle birleşir ("Sol Anahtarı, %72, 10 soru") */
     fun join(parts: List<String?>): String = parts.mapNotNull { it?.trim(' ', '\t') }.filter { it.isNotEmpty() }.joinToString(", ")
+
+    /** "Şehirlerle ritim" satırı: "Ankara, An ka ra, sekizlik ve iki onaltılık" */
+    fun cityRhythm(p: CityPattern): String = "${p.city}, ${p.syllables.joinToString(" ")}, ${p.reading}"
+
+    /** "Birlikte vur" dokunma alanı */
+    const val cityTapArea = "Buraya dokun"
+
+    /** Beşliler çemberi dilimi: "Sol majör, Mi minör, 1 diyez" */
+    fun fifthsSlot(s: FifthsSlot): String = s.spoken
+
+    /** Beşliler çemberi kartındaki porte: "Porte: Sol anahtarı, 1 diyez" */
+    fun keyStaff(k: KeySpelling): String {
+        val sig = if (k.signature == 0) "diyez ya da bemol yok" else "${abs(k.signature)} ${if (k.signature > 0) "diyez" else "bemol"}"
+        return "Porte: Sol anahtarı, $sig"
+    }
 }
 
 /**
