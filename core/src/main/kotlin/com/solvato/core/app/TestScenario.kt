@@ -20,6 +20,8 @@ class TestScenario private constructor(
         val m = AppModel(Persistence(MemoryStore(store)), seededRandom(seed)) { Now(n, clock) }
         m.showSplash = splash
         m.revealAnswers = revealAnswers
+        // Puan ver penceresi testlerde ve ekran görüntüsü alımında çıkmaz (puan-ver.md)
+        m.reviewAskEnabled = false
         return m
     }
 
