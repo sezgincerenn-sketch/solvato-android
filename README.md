@@ -50,7 +50,9 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
   `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`, `StudyScreen` (Öğren + `LessonScreen`), `ContactScreen` (Bize yaz),
   `GamesScreen` (Oyunlar, Günün meydan okuması, Arkadaşına meydan oku, oyun sonucu), `ChordQuizScreen` (akor turu),
   `ChordDuelScreen` (akor düellosu; oyunda üst çubuk `NavBarState` ile gizli), `RhythmTapScreen` (Ritmi Tut);
-  `screens/lessons/` dersler (notalar, ezber, diyez-bemol, ritim, akorlar, terimler). Ortak: `Chip`, `SegmentTrack`,
+  `screens/lessons/` dersler (notalar, ezber, diyez-bemol, ritim, akorlar, terimler; `CityRhythmLesson` Şehirlerle
+  ritim ve `CircleOfFifthsLesson` Beşliler çemberi, veri ve akış `core` `CityRhythm`, `CityRhythmSession`,
+  `CircleOfFifths`, porte `Staves.keyScale`; sayma ışıkları `ui/BeatCountLights`, Ritmi Tut da kullanır). Ortak: `Chip`, `SegmentTrack`,
   `ChoiceRow` / `LinkRow` / `SettingsGroup` (alt sayfada seçim), `CodeField`, `panel` / `labeledClick` (`ui/Panel.kt`).
   `account/` (A5): `AccountService` (giriş, hesap açma, çıkış, silme, eşitleme; `LocalAccount`), `AccountNetwork`
   (Keystore'la şifreli oturum anahtarı, sunucu istekleri, Credential Manager ile Google girişi), `AccountViews`

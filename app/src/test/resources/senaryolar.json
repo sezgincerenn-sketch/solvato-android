@@ -648,6 +648,17 @@
    "eylem": true,
    "cihazlar": null
   },
+  "ders-rhythm-cities": {
+   "store": {
+    "pianote_settings_v1": "{\"onboarded\":true,\"coachDone\":true,\"level\":2,\"joinedAt\":\"2026-11-03\",\"name\":\"Deniz\",\"avatarColor\":\"blue\",\"dailyGoal\":20,\"levelProgress\":{\"n\":31,\"c\":26}}",
+    "notalik_rotate_hint_v1": "99",
+    "notausta_stats_v1": "{\"streak\":4,\"totalPoints\":1270,\"totalSessions\":13,\"lastPlayDate\":\"Tue Nov 17 2026\",\"dailyLog\":{\"2026-11-13\":2,\"2026-11-14\":2,\"2026-11-15\":2,\"2026-11-16\":2,\"2026-11-17\":3,\"2026-11-18\":1},\"dailyQuestions\":{\"2026-11-13\":20,\"2026-11-14\":20,\"2026-11-15\":20,\"2026-11-16\":20,\"2026-11-17\":26,\"2026-11-18\":8},\"noteStats\":{\"treble:80\":{\"correct\":9,\"total\":10},\"treble:70\":{\"correct\":8,\"total\":9},\"treble:45\":{\"correct\":1,\"total\":4},\"treble:30\":{\"correct\":2,\"total\":5},\"bass:65\":{\"correct\":1,\"total\":3},\"bass:50\":{\"correct\":6,\"total\":7},\"treble:55:sharp\":{\"correct\":2,\"total\":4}},\"categoryAccuracy\":{\"treble\":{\"correct\":38,\"total\":46},\"bass\":{\"correct\":17,\"total\":24},\"trebleLedger\":{\"correct\":5,\"total\":9},\"bassLedger\":{\"correct\":1,\"total\":3},\"rhythm\":{\"correct\":14,\"total\":18},\"terms\":{\"correct\":7,\"total\":10},\"chords\":{\"correct\":6,\"total\":10},\"writing\":{\"correct\":0,\"total\":0},\"ear\":{\"correct\":4,\"total\":6}},\"history\":[{\"at\":1794982500000,\"label\":\"Karışık\",\"correct\":7,\"total\":8,\"sec\":41},{\"at\":1794932100000,\"label\":\"Akorlar\",\"correct\":6,\"total\":10},{\"at\":1794928500000,\"label\":\"Fa Anahtarı\",\"correct\":6,\"total\":10,\"sec\":52},{\"at\":1794924900000,\"label\":\"Karışık\",\"correct\":5,\"total\":6,\"sec\":30},{\"at\":1794842100000,\"label\":\"Ritim\",\"correct\":8,\"total\":10,\"sec\":61},{\"at\":1794838500000,\"label\":\"Sol Anahtarı\",\"correct\":9,\"total\":10,\"sec\":38},{\"at\":1794755700000,\"label\":\"Kulak\",\"correct\":4,\"total\":6,\"sec\":44}],\"dailyAccuracy\":{\"2026-11-13\":{\"correct\":15,\"total\":20},\"2026-11-14\":{\"correct\":16,\"total\":20},\"2026-11-15\":{\"correct\":15,\"total\":20},\"2026-11-16\":{\"correct\":17,\"total\":20},\"2026-11-17\":{\"correct\":20,\"total\":26},\"2026-11-18\":{\"correct\":7,\"total\":8}},\"bestStars\":{\"treble\":3,\"bass\":1,\"rhythm\":2,\"chords\":1,\"rhythmtap\":2,\"all\":2},\"dailyTopics\":{\"2026-11-16\":{\"treble\":{\"correct\":9,\"total\":10},\"rhythm\":{\"correct\":8,\"total\":10}},\"2026-11-17\":{\"bass\":{\"correct\":6,\"total\":10},\"chords\":{\"correct\":6,\"total\":10},\"treble\":{\"correct\":4,\"total\":6}},\"2026-11-18\":{\"treble\":{\"correct\":4,\"total\":4},\"terms\":{\"correct\":2,\"total\":3},\"accidentals\":{\"correct\":1,\"total\":1}}}}",
+    "notalik-daily": "{\"2026-11-18\":{\"date\":\"2026-11-18\",\"correct\":7,\"sec\":58,\"marks\":\"🟩🟩🟥🟩🟩🟩🟥🟩🟥🟩\"}}"
+   },
+   "splash": false,
+   "eylem": true,
+   "cihazlar": null
+  },
   "ders-chords-build": {
    "store": {
     "pianote_settings_v1": "{\"onboarded\":true,\"coachDone\":true,\"level\":2,\"joinedAt\":\"2026-11-03\",\"name\":\"Deniz\",\"avatarColor\":\"blue\",\"dailyGoal\":20,\"levelProgress\":{\"n\":31,\"c\":26}}",
@@ -693,6 +704,17 @@
    "cihazlar": null
   },
   "ders-chords-4": {
+   "store": {
+    "pianote_settings_v1": "{\"onboarded\":true,\"coachDone\":true,\"level\":2,\"joinedAt\":\"2026-11-03\",\"name\":\"Deniz\",\"avatarColor\":\"blue\",\"dailyGoal\":20,\"levelProgress\":{\"n\":31,\"c\":26}}",
+    "notalik_rotate_hint_v1": "99",
+    "notausta_stats_v1": "{\"streak\":4,\"totalPoints\":1270,\"totalSessions\":13,\"lastPlayDate\":\"Tue Nov 17 2026\",\"dailyLog\":{\"2026-11-13\":2,\"2026-11-14\":2,\"2026-11-15\":2,\"2026-11-16\":2,\"2026-11-17\":3,\"2026-11-18\":1},\"dailyQuestions\":{\"2026-11-13\":20,\"2026-11-14\":20,\"2026-11-15\":20,\"2026-11-16\":20,\"2026-11-17\":26,\"2026-11-18\":8},\"noteStats\":{\"treble:80\":{\"correct\":9,\"total\":10},\"treble:70\":{\"correct\":8,\"total\":9},\"treble:45\":{\"correct\":1,\"total\":4},\"treble:30\":{\"correct\":2,\"total\":5},\"bass:65\":{\"correct\":1,\"total\":3},\"bass:50\":{\"correct\":6,\"total\":7},\"treble:55:sharp\":{\"correct\":2,\"total\":4}},\"categoryAccuracy\":{\"treble\":{\"correct\":38,\"total\":46},\"bass\":{\"correct\":17,\"total\":24},\"trebleLedger\":{\"correct\":5,\"total\":9},\"bassLedger\":{\"correct\":1,\"total\":3},\"rhythm\":{\"correct\":14,\"total\":18},\"terms\":{\"correct\":7,\"total\":10},\"chords\":{\"correct\":6,\"total\":10},\"writing\":{\"correct\":0,\"total\":0},\"ear\":{\"correct\":4,\"total\":6}},\"history\":[{\"at\":1794982500000,\"label\":\"Karışık\",\"correct\":7,\"total\":8,\"sec\":41},{\"at\":1794932100000,\"label\":\"Akorlar\",\"correct\":6,\"total\":10},{\"at\":1794928500000,\"label\":\"Fa Anahtarı\",\"correct\":6,\"total\":10,\"sec\":52},{\"at\":1794924900000,\"label\":\"Karışık\",\"correct\":5,\"total\":6,\"sec\":30},{\"at\":1794842100000,\"label\":\"Ritim\",\"correct\":8,\"total\":10,\"sec\":61},{\"at\":1794838500000,\"label\":\"Sol Anahtarı\",\"correct\":9,\"total\":10,\"sec\":38},{\"at\":1794755700000,\"label\":\"Kulak\",\"correct\":4,\"total\":6,\"sec\":44}],\"dailyAccuracy\":{\"2026-11-13\":{\"correct\":15,\"total\":20},\"2026-11-14\":{\"correct\":16,\"total\":20},\"2026-11-15\":{\"correct\":15,\"total\":20},\"2026-11-16\":{\"correct\":17,\"total\":20},\"2026-11-17\":{\"correct\":20,\"total\":26},\"2026-11-18\":{\"correct\":7,\"total\":8}},\"bestStars\":{\"treble\":3,\"bass\":1,\"rhythm\":2,\"chords\":1,\"rhythmtap\":2,\"all\":2},\"dailyTopics\":{\"2026-11-16\":{\"treble\":{\"correct\":9,\"total\":10},\"rhythm\":{\"correct\":8,\"total\":10}},\"2026-11-17\":{\"bass\":{\"correct\":6,\"total\":10},\"chords\":{\"correct\":6,\"total\":10},\"treble\":{\"correct\":4,\"total\":6}},\"2026-11-18\":{\"treble\":{\"correct\":4,\"total\":4},\"terms\":{\"correct\":2,\"total\":3},\"accidentals\":{\"correct\":1,\"total\":1}}}}",
+    "notalik-daily": "{\"2026-11-18\":{\"date\":\"2026-11-18\",\"correct\":7,\"sec\":58,\"marks\":\"🟩🟩🟥🟩🟩🟩🟥🟩🟥🟩\"}}"
+   },
+   "splash": false,
+   "eylem": true,
+   "cihazlar": null
+  },
+  "ders-chords-fifths": {
    "store": {
     "pianote_settings_v1": "{\"onboarded\":true,\"coachDone\":true,\"level\":2,\"joinedAt\":\"2026-11-03\",\"name\":\"Deniz\",\"avatarColor\":\"blue\",\"dailyGoal\":20,\"levelProgress\":{\"n\":31,\"c\":26}}",
     "notalik_rotate_hint_v1": "99",

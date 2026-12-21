@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +37,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -68,6 +66,7 @@ import com.solvato.app.design.tracking
 import com.solvato.app.notation.NotationView
 import com.solvato.app.observedModel
 import com.solvato.app.ui.AppButton
+import com.solvato.app.ui.BeatCountLights
 import com.solvato.app.ui.ButtonVariant
 import com.solvato.app.ui.ExitConfirm
 import com.solvato.app.ui.Hairline
@@ -261,26 +260,7 @@ private fun Middle(round: RhythmTapRound) {
             Text(round.hint ?: "", style = AppText.ui(FontSize.sm).lineHeight(1.4), color = ThemeColor.textMuted.color)
         }
     } else {
-        // Sayma "1, 2, 3, 4" TalkBack'te okunmaz (tıklar zaten duyuluyor)
-        Row(
-            Modifier.fillMaxWidth().clearAndSetSemantics { },
-            horizontalArrangement = Arrangement.spacedBy(Space.s3.dp, Alignment.CenterHorizontally),
-        ) {
-            for (n in 1..4) {
-                val on = round.count == n
-                Box(
-                    // ölçekten değil: sayma ışığı 40 (iOS)
-                    Modifier.scale(if (on) 1.15f else 1f).size(40.dp)
-                        .background(if (on) CategoryColor.rhythm.base.color else ThemeColor.fillStrong.color, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        "$n", style = AppText.monoFixed(FontSize.md, FontWeight.heavy),
-                        color = if (on) PaletteColor.white.color else ThemeColor.textMuted.color,
-                    )
-                }
-            }
-        }
+        BeatCountLights(round.count)
     }
 }
 

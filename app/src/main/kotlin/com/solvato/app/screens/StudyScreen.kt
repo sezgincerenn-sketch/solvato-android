@@ -45,6 +45,8 @@ import com.solvato.app.observedModel
 import com.solvato.app.screens.lessons.AccidentalMemoView
 import com.solvato.app.screens.lessons.ChordBuildLesson
 import com.solvato.app.screens.lessons.ChordCardsLesson
+import com.solvato.app.screens.lessons.CircleOfFifthsLesson
+import com.solvato.app.screens.lessons.CityRhythmLesson
 import com.solvato.app.screens.lessons.DottedCard
 import com.solvato.app.screens.lessons.MnemonicsLesson
 import com.solvato.app.screens.lessons.RestsCard
@@ -233,14 +235,14 @@ fun LessonScreen(model: AppModel) {
                 lesson.sub, Modifier.padding(start = Space.s0_5.dp, end = Space.s0_5.dp, bottom = Space.s4.dp),
                 style = AppText.ui(FontSize.sm), color = ThemeColor.textMuted.color,
             )
-            LessonContent(lesson, model.settings.effectiveChordLevel)
+            LessonContent(model, lesson, model.settings.effectiveChordLevel)
         }
     }
 }
 
 /** Dersin içeriği (web lessons.tsx `render`); majör/minör formül listesi öğrencinin akor seviyesine göre uzar */
 @Composable
-private fun LessonContent(lesson: Lesson, chordLevel: Int) {
+private fun LessonContent(model: AppModel, lesson: Lesson, chordLevel: Int) {
     when (lesson.id) {
         "notes-treble" -> StaffStudyLesson(Clef.treble, accidentals = false)
         "notes-bass" -> StaffStudyLesson(Clef.bass, accidentals = false)
@@ -253,8 +255,10 @@ private fun LessonContent(lesson: Lesson, chordLevel: Int) {
         "rhythm-values" -> RhythmValuesLesson()
         "rhythm-rests" -> RestsCard()
         "rhythm-dotted" -> DottedCard()
+        "rhythm-cities" -> CityRhythmLesson(model)
         "chords-build" -> ChordBuildLesson(chordLevel)
         "chords-1", "chords-2", "chords-3", "chords-4" -> ChordCardsLesson(lesson.id.last().digitToInt())
+        "chords-fifths" -> CircleOfFifthsLesson()
         else -> Terms.groups.firstOrNull { "terms-${it.group}" == lesson.id }?.let { TermsLesson(it) }
     }
 }
