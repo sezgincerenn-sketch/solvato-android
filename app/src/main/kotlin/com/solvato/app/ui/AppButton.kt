@@ -109,15 +109,17 @@ fun AppShareButton(
     modifier: Modifier = Modifier,
     variant: ButtonVariant = ButtonVariant.primary,
     block: Boolean = false,
+    /** Paylaşım metninin son satırı: meydan okumayı uygulamada açan bağlantı (meydan-okuma-baglantisi.md) */
+    link: String? = null,
     icon: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    AppButton(title, modifier, variant, block = block, icon = icon) { shareText(context, text) }
+    AppButton(title, modifier, variant, block = block, icon = icon) { shareText(context, text, link) }
 }
 
-/** Android paylaşım penceresi; metnin sonuna mağaza satırı eklenir */
-fun shareText(context: android.content.Context, text: String) {
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, AppStoreLink.appended(text))
+/** Android paylaşım penceresi; metnin sonuna mağaza satırı (meydan okumalarda en sona uygulamayı açan bağlantı) eklenir */
+fun shareText(context: android.content.Context, text: String, link: String? = null) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, AppStoreLink.appended(text, link))
     context.startActivity(Intent.createChooser(send, null))
 }
 

@@ -67,6 +67,10 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
   (`WidgetBridge`: özet değişince ve arka plana geçerken yeniler; 18:00, 22:00, 23:00 ve gece yarısı için alarm).
   Dokununca `solfado://today` → `MainActivity` → `model.openFromWidget`. Tur sonunda tek seferlik widget önerisi ve
   "Nasıl eklenir?" (Android adımları). Görüntüler `WidgetTest` (`widget-*`).
+- Meydan okuma bağlantısı (iOS `meydan-okuma-baglantisi.md`): paylaşım metninin son satırı
+  `https://solvato.solfado.workers.dev/m/KOD` ya da `/g` (`core` `ChallengeLink.kt`). Manifestte App Links
+  (`autoVerify`); dokununca `MainActivity` → `model.openChallengeLink`. Doğrulama için sunucunun `assetlinks.json`'ı Play
+  imza anahtarının SHA-256 parmak izini ister (`solvato-admin` `wrangler.toml` `ANDROID_CERT_SHA256`).
 
 Ekran görüntüleri: `./gradlew :app:testDebugUnitTest` (Robolectric + Roborazzi, `app/src/test/.../EkranlarTest.kt`)
 → `app/build/outputs/roborazzi/{telefon,tablet}/`. CI `main`e gönderimde `ekranlar` dalına koyar. Uygulamayı burada

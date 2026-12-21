@@ -161,7 +161,10 @@ fun ChordDuelScreen(model: AppModel) {
             g.finished -> Result(g, names, { model.back() }, ::start)
             else -> Play(g, names, { model.exitRound() }, ::pick)
         }
-        if (confirmExit && g != null) ExitDialog(g, { confirmExit = false }) { model.back() }
+        if (confirmExit && g != null) ExitDialog(g, {
+            confirmExit = false
+            model.stayInRound()
+        }) { model.back() }
     }
 }
 

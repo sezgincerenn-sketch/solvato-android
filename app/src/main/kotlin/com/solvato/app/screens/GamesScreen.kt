@@ -73,6 +73,7 @@ import com.solvato.core.AppView
 import com.solvato.core.Brand
 import com.solvato.core.CategoryColor
 import com.solvato.core.ChallengeCode
+import com.solvato.core.ChallengeLink
 import com.solvato.core.FontSize
 import com.solvato.core.FontWeight
 import com.solvato.core.GameCategory
@@ -183,7 +184,7 @@ fun DailyGameScreen(model: AppModel) {
                     AppShareButton(
                         "Sonucu paylaş",
                         GameScreens.dailyShareText(today.number, today.category, played.correct, played.sec, played.marks),
-                        variant = ButtonVariant.success, block = true,
+                        variant = ButtonVariant.success, block = true, link = ChallengeLink.dailyURL,
                     )
                     // Günde bir kez: "Oyna" yok; gece yarısı (telefonun saatiyle) yenisi açılır
                     Text(
@@ -209,6 +210,15 @@ fun ChallengeGameScreen(model: AppModel) {
     var category by remember { mutableStateOf(GameCategory.all) }
     var code by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
+    // Geçersiz kodlu meydan okuma bağlantısı (meydan-okuma-baglantisi.md): kutuda kod, altında uyarı
+    val prefill = model.challengePrefill
+    LaunchedEffect(prefill) {
+        if (prefill != null) {
+            code = prefill.code
+            err = prefill.error
+            model.challengePrefill = null
+        }
+    }
     val level = model.settings.level
     GamePage(model, AppView.gameChallenge) {
         AppCard {
@@ -285,7 +295,7 @@ fun GameResultScreen(model: AppModel) {
                 Modifier.widthIn(max = 360.dp).padding(top = Space.s3_5.dp + Space.s2.dp),
                 verticalArrangement = Arrangement.spacedBy(Space.s2.dp),
             ) {
-                AppShareButton(c.shareLabel, c.shareText, block = true, icon = { Icon(IconName.share, Brand.onPrimary.color, size = 18.0) })
+                AppShareButton(c.shareLabel, c.shareText, block = true, link = c.shareLink, icon = { Icon(IconName.share, Brand.onPrimary.color, size = 18.0) })
                 if (c.kind is GameResultContent.Kind.Compare) {
                     AppButton("Sen de ona meydan oku", variant = ButtonVariant.secondary, block = true) {
                         model.game?.let { model.startNewChallenge(it.category) }

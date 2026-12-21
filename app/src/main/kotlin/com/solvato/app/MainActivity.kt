@@ -1,6 +1,7 @@
 // Uygulamanın tek etkinliği: kenardan kenara (durum ve gezinme çubuğu arkasına) çizer, tema tercihini (Sistem / Koyu /
 // Açık, `pianote_theme_v1`) ve yazı boyutu sınırını (AppTypeSize.app) uygular, kök görünümü (AppRoot) açar. Widget'a
-// dokununca gelen `solfado://today` bağlantısıyla bugünün turunu başlatır (tek örnek: açıksa aynı ekrana gelir).
+// dokununca gelen `solfado://today` bağlantısıyla bugünün turunu başlatır (tek örnek: açıksa aynı ekrana gelir);
+// paylaşılan meydan okuma bağlantısı (`https://solvato.solfado.workers.dev/m/KOD`, `/g`) o meydan okumayı açar.
 // Sistem uygulamayı arka planda kapatırsa açık ekran ve soru turu kaydedilir, yeniden açılınca aynı yerden sürer
 // (AppRestore; döndürmede model zaten bellekte kalır).
 package com.solvato.app
@@ -19,6 +20,7 @@ import com.solvato.app.design.SolvatoTheme
 import com.solvato.app.design.TypeSizeLimit
 import com.solvato.app.widget.WidgetBridge
 import com.solvato.core.AppRestore
+import com.solvato.core.ChallengeLink
 import com.solvato.core.WidgetLink
 
 class MainActivity : ComponentActivity() {
@@ -36,7 +38,7 @@ class MainActivity : ComponentActivity() {
         Haptics.attach(this)
         // Hatırlatma alarmı ayarlarla eşit kalsın (izin sonradan kapatıldıysa da zararsız)
         Reminder.restore(this)
-        // Widget'a dokunularak açıldıysa bugünün turu (döndürmede yeniden değil)
+        // Widget'a ya da meydan okuma bağlantısına dokunularak açıldıysa (döndürmede yeniden değil)
         if (savedInstanceState == null) openLink(intent)
         // Süreç kapatılıp yeniden kurulduysa kalınan ekran (açılış animasyonu tekrar gösterilmez)
         if (savedInstanceState != null && app.freshProcess && AppRestore.restore(state.model, savedInstanceState.getString(SCREEN_KEY))) {
@@ -58,15 +60,22 @@ class MainActivity : ComponentActivity() {
         outState.putString(SCREEN_KEY, AppRestore.save((application as SolvatoApplication).state.model))
     }
 
-    /** Uygulama açıkken widget'a dokunuldu */
+    /** Uygulama açıkken widget'a ya da meydan okuma bağlantısına dokunuldu */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openLink(intent)
     }
 
     private fun openLink(intent: Intent?) {
-        val link = intent?.data?.toString()?.let { WidgetLink.from(it) } ?: return
-        (application as SolvatoApplication).state.model.openFromWidget(link)
+        val url = intent?.data?.toString() ?: return
+        val model = (application as SolvatoApplication).state.model
+        val widget = WidgetLink.from(url)
+        val challenge = ChallengeLink.from(url)
+        when {
+            widget != null -> model.openFromWidget(widget)
+            challenge != null -> model.openChallengeLink(challenge)
+            else -> return
+        }
         // Aynı bağlantı tekrar işlenmesin
         intent.data = null
     }

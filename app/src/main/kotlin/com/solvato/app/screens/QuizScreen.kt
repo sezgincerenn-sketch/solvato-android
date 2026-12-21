@@ -340,7 +340,7 @@ fun QuizScreen(model: AppModel, questions: List<Question>, noHints: Boolean = fa
                 }
             }
         }
-        if (showExit) ExitConfirm(onStay = { showExit = false }, onExit = { model.back() })
+        if (showExit) ExitConfirm(onStay = { showExit = false; model.stayInRound() }, onExit = { model.back() })
     }
 }
 

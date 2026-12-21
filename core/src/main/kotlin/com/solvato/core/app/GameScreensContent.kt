@@ -75,6 +75,8 @@ class GameResultContent(ctx: GameContext, results: List<RoundAnswer>, name: Stri
     val badgeColor: PaletteColor
     val shareLabel: String
     val shareText: String
+    /** Paylaşım metninin son satırı (meydan-okuma-baglantisi.md): günlükte `…/g`, yeni kodda `…/m/KOD`; karşılaştırmada yok */
+    val shareLink: String?
 
     init {
         val sum = Games.summarize(results.map { it.correct to it.timeMs })
@@ -91,6 +93,7 @@ class GameResultContent(ctx: GameContext, results: List<RoundAnswer>, name: Stri
                 title = "Günün meydan okuması #${ctx.number}"
                 shareLabel = "Sonucu paylaş"
                 shareText = GameScreens.dailyShareText(ctx.number, ctx.category, sum.correct, sum.sec, sum.marks)
+                shareLink = ChallengeLink.dailyURL
             }
             is GameContext.ChallengeGame -> {
                 val o = ctx.opponent
@@ -101,6 +104,7 @@ class GameResultContent(ctx: GameContext, results: List<RoundAnswer>, name: Stri
                     badgeColor = PaletteColor.violet500
                     title = "Meydan okuman hazır"
                     shareLabel = "Kodu gönder"
+                    shareLink = ChallengeLink.url(code)
                     val who = name.trim()
                     // Kod en üstte, tek başına (R30)
                     shareText =
@@ -118,6 +122,7 @@ class GameResultContent(ctx: GameContext, results: List<RoundAnswer>, name: Stri
                     }
                     title = if (win == null) "Berabere!" else if (win) "Kazandın!" else "Bu sefer o kazandı"
                     shareLabel = "Sonucu gönder"
+                    shareLink = null
                     fun score(c: Int, s: Int) = "$c/$n (${fmt(s)})"
                     shareText = when (win) {
                         null -> "$cat meydan okumasında berabere kaldık: ikimiz de ${sum.correct}/$n, ${fmt(sum.sec)} 🤝"
