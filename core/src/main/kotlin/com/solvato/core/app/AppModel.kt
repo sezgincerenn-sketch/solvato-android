@@ -567,6 +567,24 @@ class AppModel(
         track(AnalyticsEvent.RoundEnd(RoundKind.duel, "chords", level, questions, correct, 0, emptyList()))
     }
 
+    // Puan ver (puan-ver.md)
+    /** Test senaryosunda kapalı (pencere testlerde ve ekran görüntüsü alımında çıkmaz) */
+    var reviewAskEnabled = true
+
+    /** Son tur sonucunda mağaza puanı istensin mi (kutlama açıksa hayır; sonraki uygun tura kalır) */
+    fun reviewAskDue(version: String): Boolean {
+        if (!reviewAskEnabled) return false
+        val n = now
+        return ReviewAsk.shouldAsk(
+            persistence.reviewAsk(), ReviewAsk.playedDays(stats), lastStars.stars, celebrate != null, version, n.todayKey, n.clock,
+        )
+    }
+
+    /** Puan istendi: gün ve sürüm saklanır; rated: "Puan ver"e basıldı (bir daha sorulmaz) */
+    fun markReviewAsked(version: String, rated: Boolean = false) {
+        persistence.save(ReviewAskState(now.todayKey, version, rated))
+    }
+
     // Gizlilik onayı
     /** Tanıtımın girişinde "Gizlilik politikasını okudum, onaylıyorum" işaretli mi (bu kurulumda bir kez) */
     val privacyAccepted: Boolean get() = persistence.privacyConsent() != null
