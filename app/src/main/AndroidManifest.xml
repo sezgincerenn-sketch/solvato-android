@@ -32,6 +32,18 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Meydan okuma bağlantısı (meydan-okuma-baglantisi.md): /m/KOD ve /g uygulamada açılır. Sunucu
+                 /.well-known/assetlinks.json dosyasını Play imza anahtarının parmak iziyle verir (autoVerify). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="solvato.solfado.workers.dev" />
+                <data android:pathPrefix="/m" />
+                <data android:path="/g" />
+                <data android:path="/g/" />
+            </intent-filter>
         </activity>
         <!-- Ana ekran widget'ı (widget/SolfadoWidget.kt) -->
         <receiver

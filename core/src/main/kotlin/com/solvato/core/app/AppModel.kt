@@ -191,6 +191,8 @@ class AppModel(
     var exitRequest = 0
         private set
     fun requestExit() {
+        // Yeni bir çıkış isteği (✕, geri) bekleyen bağlantıyı düşürür: onay penceresi kapanırsa açılmasın
+        linkAfterExit = null
         exitRequest += 1
         notifyChanged()
     }
@@ -247,6 +249,11 @@ class AppModel(
         roundAnswered = 0
         scroll.didBack(nav.back())
         notifyChanged()
+        // Tur açıkken gelen meydan okuma bağlantısı: çıkış onaylandı, bağlantı şimdi açılır
+        linkAfterExit?.let {
+            linkAfterExit = null
+            openLink(it)
+        }
     }
 
     /**
@@ -324,6 +331,79 @@ class AppModel(
         if (link != WidgetLink.today) return WidgetOpen.home
         startQuiz(FilterCategory.all)
         return WidgetOpen.startedRound
+    }
+
+    // MARK: Meydan okuma bağlantısı
+    /** Bağlantıdan açılışın sonucu (meydan-okuma-baglantisi.md) */
+    enum class LinkOpen {
+        /** Geçerli kod: meydan okumanın turu başladı ("Kabul et"e basmakla aynı) */
+        startedChallenge,
+        /** Kod bozuk: Arkadaşına meydan oku ekranı, kutuda kod ve "Kod geçersiz" */
+        invalidCode,
+        /** Bağlantıda kod yok: Arkadaşına meydan oku ekranı boş */
+        challengeScreen,
+        /** Günün meydan okuması ekranı */
+        daily,
+        /** Tanıtım bitmemiş: bağlantı bekletildi, tanıtım bitince açılır */
+        afterOnboarding,
+        /** Cevaplanmış bir tur açık: turun çıkış onayı soruldu; "Çık" denirse bağlantı açılır, "Devam et" denirse açılmaz */
+        confirmingExit,
+    }
+
+    /** Bağlantıdan gelen geçersiz kod: Arkadaşına meydan oku ekranı kutuya yazar, uyarıyı gösterir ve boşaltır */
+    data class ChallengePrefill(val code: String, val error: String)
+
+    var challengePrefill: ChallengePrefill? = null
+        set(value) { field = value; notifyChanged() }
+    private var linkAfterOnboarding: ChallengeLink? = null
+    private var linkAfterExit: ChallengeLink? = null
+
+    /**
+     * Paylaşılan meydan okuma bağlantısına dokunuldu (`…/m/KOD`, `…/g`). Tanıtım bitmemişse bekletilir; cevaplanmış bir
+     * tur açıksa önce turun çıkış onayı sorulur (cevap verilmemişse sormadan çıkılır). Sonra Ana sayfa › Oyunlar üstünde
+     * ilgili ekran açılır; geçerli kodda tur doğrudan başlar.
+     */
+    fun openChallengeLink(link: ChallengeLink): LinkOpen {
+        if (showOnboarding) {
+            linkAfterOnboarding = link
+            return LinkOpen.afterOnboarding
+        }
+        if (nav.current.confirmsExit) {
+            if (roundHasAnswers) {
+                requestExit()
+                linkAfterExit = link
+                return LinkOpen.confirmingExit
+            }
+            back()
+        }
+        return openLink(link)
+    }
+
+    /** Turun çıkış onayında "Devam et": bekleyen bağlantı açılmaz */
+    fun stayInRound() {
+        linkAfterExit = null
+    }
+
+    private fun openLink(link: ChallengeLink): LinkOpen {
+        if (nav.current != AppView.home || nav.stack.isNotEmpty()) go(AppView.home)
+        go(AppView.games)
+        return when (link) {
+            ChallengeLink.Daily -> {
+                go(AppView.gameDaily)
+                LinkOpen.daily
+            }
+            is ChallengeLink.Challenge -> {
+                go(AppView.gameChallenge)
+                if (link.code.isEmpty()) return LinkOpen.challengeScreen
+                val ch = ChallengeCode.decode(link.code)
+                if (ch == null) {
+                    challengePrefill = ChallengePrefill(GameScreens.sanitizeCode(link.code), GameScreens.invalidCode)
+                    return LinkOpen.invalidCode
+                }
+                startGame(GameContext.ChallengeGame(ch.category, ch.level, ch.seed, ch))
+                LinkOpen.startedChallenge
+            }
+        }
     }
 
     /**
@@ -588,7 +668,8 @@ class AppModel(
 
     /**
      * Tanıtım bitti ya da atlandı: Ana sayfa en üstten açılır (R12). Öğretmen yolunda ("Ben öğretmenim") öğretmen kodu
-     * ekranı açılır; oradan geri dönülünce Profil. Nasıl bittiği kullanım olayına girer.
+     * ekranı açılır; oradan geri dönülünce Profil. Tanıtım sırasında meydan okuma bağlantısı geldiyse onun yerine bağlantı
+     * açılır. Nasıl bittiği kullanım olayına girer.
      */
     fun finishOnboarding(end: OnboardingEnd = OnboardingEnd.done) {
         val openTeacher = end == OnboardingEnd.teacher
@@ -597,6 +678,12 @@ class AppModel(
         showOnboarding = false
         go(AppView.home)
         scrollTopRequest += 1
+        // Tanıtım sırasında gelen meydan okuma bağlantısı şimdi açılır (öğretmen yolunda da bağlantı önce gelir)
+        linkAfterOnboarding?.let {
+            linkAfterOnboarding = null
+            openLink(it)
+            return
+        }
         if (openTeacher) {
             go(AppView.profile)
             go(AppView.teacher)

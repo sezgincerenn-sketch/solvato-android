@@ -8,8 +8,11 @@ object AppStoreLink {
     const val url = "https://play.google.com/store/apps/details?id=$packageName"
     const val line = "Solfado'yu Google Play'den indir: $url"
 
-    /** Paylaşılacak metin + boş satır + indirme bağlantısı */
-    fun appended(text: String): String = "$text\n\n$line"
+    /**
+     * Paylaşılacak metin + boş satır + indirme bağlantısı; meydan okumalarda en sona uygulamayı açan bağlantı
+     * (`ChallengeLink`, meydan-okuma-baglantisi.md)
+     */
+    fun appended(text: String, link: String? = null): String = "$text\n\n$line" + (link?.let { "\n$it" } ?: "")
 
     /** WhatsApp'a giden metin: bağlantı "https://" olmadan (kullanici-testi-revize.md madde 12) */
     fun forWhatsApp(text: String): String = text.replace("https://", "")
