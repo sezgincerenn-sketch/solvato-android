@@ -1,23 +1,29 @@
-// Anonim kullanım analitiği (analitik.md): gönderilen olayların listesi ve alanları (tek yer), telefondaki sıra
-// (`solvato_analytics_v1`: anahtar, rastgele cihaz kimliği, bekleyen olaylar), toplu gönderim kuralları ve metinler.
-// iOS karşılığı App/Analytics.swift; Android'de platform `android`, `open` olayındaki işletim sistemi sürümü Android
-// sürümüdür (sunucu alanı `ios` adını taşır). Ad, hesap kimliği, e-posta, öğretmen kodu, IP, konum, cihaz adı ya da
-// modeli hiçbir olaya girmez; reklam kimliği kullanılmaz.
+// Kimliksiz kullanım sayımları (solvato-ios docs/ozellikler/analitik.md, veri-kullanici-hesabinda.md): gönderilen olayların
+// listesi ve alanları (tek yer), telefondaki sıra (`solvato_analytics_v1`), bir kez / günde bir / haftada bir kuralları,
+// toplu gönderim ve metinler. Olaylarda cihazı ya da kişiyi ayırt eden hiçbir alan yok (numara, sıra, saat yok; zaman
+// yalnız gün). iOS karşılığı App/Analytics.swift; Android'de platform `android`. Reklam kimliği kullanılmaz.
 package com.solvato.core
 
-import java.util.UUID
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 
 object AnalyticsConfig {
-    /** Kendi sunucumuz (hesapla aynı Worker, solvato-admin). null yapılırsa hiçbir şey gönderilmez. */
+    /** Kendi sunucumuz (Cloudflare Worker, solvato-admin). null yapılırsa hiçbir şey gönderilmez. */
     val serverBase: String? = "https://solvato.solfado.workers.dev"
-    const val path = "/v1/events"
+    const val path = "/v1/counts"
     /** Bir istekte en çok olay */
     const val batchLimit = 200
     /** Telefonda bekleyen en çok olay (dolarsa en eskiler atılır) */
     const val queueLimit = 1000
     /** Yanlış nota konumları: turda en çok */
     const val wrongNotesLimit = 10
-    /** Olaylardaki platform adı */
+    /** Son ünvana bu kadar XP kalınca "yaklaştı" sayılır (panelin eşiği) */
+    const val nearXP = 2000
+    /** Kurulumdan kaç gün sonraki açılış sayılır */
+    val returnDays = listOf(1, 7, 30)
+    /** İstekteki platform adı */
     const val platform = "android"
 }
 
@@ -26,8 +32,36 @@ enum class DeviceForm { phone, tablet;
     val rawValue: String get() = name
 }
 
-/** Olaylara eklenen sabit bilgiler: uygulama sürümü ve cihaz türü */
-data class AnalyticsContext(val version: String, val form: DeviceForm)
+/** Haftalık dağılım sayımları için telefonun o anki durumu. Her alan ayrı bir sayım olarak gider, birlikte görünmez. */
+data class AnalyticsProfile(
+    val xp: Int,
+    /** Uygulama sürümü ("1.1") ve işletim sistemi ("android-15") */
+    val app: String, val os: String,
+    val theme: ThemeMode, val largeText: Boolean,
+    /** TalkBack açık (sunucudaki alan adı iOS'la ortak: voiceOver) */
+    val voiceOver: Boolean,
+    val turkish: Boolean,
+) {
+    /** XP gönderilmez: yalnız ünvanın sırası (1–15) ve son ünvana yaklaşıp yaklaşmadığı */
+    val fields: List<Pair<String, String>>
+        get() {
+            val x = maxOf(0, xp)
+            val last = Ranks.all.last().first
+            return listOf(
+                "rank" to "${Ranks.from(x).rank}", "nearLast" to "${x < last && x >= last - AnalyticsConfig.nearXP}", "app" to app, "os" to os,
+                "theme" to theme.rawValue, "largeText" to "$largeText", "voiceOver" to "$voiceOver", "lang" to if (turkish) "tr" else "other",
+            )
+        }
+}
+
+/** Cihazda ilk kez olunca bir kez sayılanlar (`first`) */
+enum class FirstTime(val rawValue: String) {
+    roundStarted("round_started"), roundFinished("round_finished"), account("account"), teacherCode("teacher_code"), reminder("reminder");
+
+    companion object {
+        fun from(raw: String?): FirstTime? = entries.firstOrNull { it.rawValue == raw }
+    }
+}
 
 /** Turun türü (round_end, round_exit) */
 enum class RoundKind {
@@ -66,13 +100,16 @@ enum class AccountAction { created, signin, signout, deleted;
 
 /** Gönderilen olaylar. Alanlar `props`'ta; başka hiçbir şey eklenmez. */
 sealed class AnalyticsEvent {
-    /**
-     * `os`: Android sürümü ("14"); `screenReader`: TalkBack açık; `xp`: telefondaki toplam XP, ünvan (1–15) bundan Ranks
-     * ile hesaplanır (docs/ozellikler/panel-unvan.md)
-     */
-    data class Open(
-        val os: String, val theme: ThemeMode, val largeText: Boolean, val screenReader: Boolean, val turkish: Boolean, val xp: Int,
-    ) : AnalyticsEvent()
+    /** O gün / o takvim haftası ilk açılış */
+    data object ActiveDay : AnalyticsEvent()
+    data object ActiveWeek : AnalyticsEvent()
+    /** İlk kurulum (bir kez) */
+    data object Install : AnalyticsEvent()
+    /** Kurulumdan tam 1, 7 ya da 30 gün sonra açıldı; `cohortWeek`: kurulum haftasının pazartesisi */
+    data class Returned(val day: Int, val cohortWeek: String) : AnalyticsEvent()
+    data class First(val what: FirstTime) : AnalyticsEvent()
+    /** Haftalık dağılımın tek alanı */
+    data class WeekProfile(val field: String, val value: String) : AnalyticsEvent()
     data class OnboardingStepEvent(val step: OnboardingStep) : AnalyticsEvent()
     data class OnboardingEndEvent(val end: OnboardingEnd, val level: Int, val clef: ClefChoice, val goal: Int) : AnalyticsEvent()
     data class RoundEnd(
@@ -91,7 +128,12 @@ sealed class AnalyticsEvent {
 
     val name: String
         get() = when (this) {
-            is Open -> "open"
+            ActiveDay -> "active_day"
+            ActiveWeek -> "active_week"
+            Install -> "install"
+            is Returned -> "return"
+            is First -> "first"
+            is WeekProfile -> "week_profile"
             is OnboardingStepEvent -> "onboarding_step"
             is OnboardingEndEvent -> "onboarding_end"
             is RoundEnd -> "round_end"
@@ -109,16 +151,10 @@ sealed class AnalyticsEvent {
             fun n(i: Int) = JSON.of(i)
             fun s(x: String) = JSON.of(x)
             return when (this) {
-                is Open -> {
-                    val x = maxOf(0, xp)
-                    OrderedMap(
-                        listOf(
-                            "ios" to s(os), "theme" to s(theme.rawValue), "largeText" to JSON.of(largeText),
-                            "voiceOver" to JSON.of(screenReader), "lang" to s(if (turkish) "tr" else "other"),
-                            "rank" to n(Ranks.from(x).rank), "xp" to n(x),
-                        ),
-                    )
-                }
+                ActiveDay, ActiveWeek, Install, AnalyticsOff -> OrderedMap()
+                is Returned -> OrderedMap(listOf("day" to n(day), "cohortWeek" to s(cohortWeek)))
+                is First -> OrderedMap(listOf("what" to s(what.rawValue)))
+                is WeekProfile -> OrderedMap(listOf("field" to s(this.field), "value" to s(this.value)))
                 is OnboardingStepEvent -> OrderedMap(listOf("step" to s(step.analyticsName)))
                 is OnboardingEndEvent -> OrderedMap(listOf("result" to s(end.rawValue), "level" to n(level), "clef" to s(clef.rawValue), "goal" to n(goal)))
                 is RoundEnd -> OrderedMap(
@@ -134,14 +170,29 @@ sealed class AnalyticsEvent {
                 is TeacherCodeEvent -> OrderedMap(listOf("action" to s(if (applied) "applied" else "removed")))
                 is Reminder -> OrderedMap(listOf("action" to s(if (on) "on" else "off")))
                 is Account -> OrderedMap(listOf("action" to s(action.rawValue)))
-                AnalyticsOff -> OrderedMap()
             }
+        }
+
+    /** Bu olay hangi "ilk kez" sayımlarını getirir */
+    internal val firsts: List<FirstTime>
+        get() = when (this) {
+            is RoundEnd -> listOf(FirstTime.roundStarted, FirstTime.roundFinished)
+            is RoundExit -> listOf(FirstTime.roundStarted)
+            is Account -> if (action == AccountAction.created || action == AccountAction.signin) listOf(FirstTime.account) else emptyList()
+            is TeacherCodeEvent -> if (applied) listOf(FirstTime.teacherCode) else emptyList()
+            is Reminder -> if (on) listOf(FirstTime.reminder) else emptyList()
+            else -> emptyList()
         }
 
     companion object {
         /** Olay adı → izin verilen alanlar (sunucu da yalnız bunları kabul eder: solvato-admin worker/src/analytics.ts) */
         val schema: Map<String, List<String>> = mapOf(
-            "open" to listOf("ios", "theme", "largeText", "voiceOver", "lang", "rank", "xp"),
+            "active_day" to emptyList(),
+            "active_week" to emptyList(),
+            "install" to emptyList(),
+            "return" to listOf("day", "cohortWeek"),
+            "first" to listOf("what"),
+            "week_profile" to listOf("field", "value"),
             "onboarding_step" to listOf("step"),
             "onboarding_end" to listOf("result", "level", "clef", "goal"),
             "round_end" to listOf("kind", "topic", "level", "questions", "correct", "seconds", "wrong"),
@@ -195,81 +246,125 @@ object RoundAnalytics {
 }
 
 /**
- * Telefondaki analitik kaydı: anahtar, cihaz kimliği, sıra numarası, bekleyen olaylar, bugünkü çalışma süresi. Ayarlar'da
- * değil ayrı kayıtta: hesapla eşitlenmez ve çıkışta silinmez.
+ * Telefondaki kayıt: anahtar, bekleyen olaylar, bugünkü çalışma süresi ve "bir kez" sayımlarının işaretleri. İşaretler ve
+ * kurulum günü yalnız telefonda durur. Ayarlar'da değil ayrı kayıtta: eşitlenmez ve çıkışta silinmez.
  */
 class AnalyticsState {
     /** "Kullanım verisi paylaş" */
     var enabled = true
-    /** Rastgele cihaz kimliği; ilk olayda oluşur, kapatınca silinir */
-    var device: String? = null
-    /** Son verilen sıra numarası (sunucu aynı olayı iki kez saymaz: cihaz + numara) */
-    var seq = 0
+        private set
     /** Gönderilmeyi bekleyen olaylar (en eski önde) */
-    var queue: MutableList<JSON> = mutableListOf()
+    var queue: List<JSON> = emptyList()
+        private set
+    /** Şimdiye kadar sıradan çıkan olay sayısı (yalnız bellekte; gönderilirken sıra değişirse yanlış olay silinmesin) */
+    private var removed = 0
     /** Kullanıcı anahtarı gördü (tanıtım ya da Ana sayfa bildirimi): ancak bundan sonra gönderilir */
     var noticed = false
     /** Güncellemeyle gelen kullanıcı: Ana sayfada bir kez bildirim gösterilecek */
     var needsNotice = false
-    /** Çalışma süresi: gün, o günün toplamı (sn), son sayıldığı an (sn) */
+    /** Çalışma süresi: gün ve o günün toplamı (sn) */
     var studyDay = ""
+        private set
     var studySeconds = 0
-    var studyAt = 0L
-
-    fun copy(): AnalyticsState = from(json)
+        private set
+    /** Kurulum günü; güncellemeyle gelen kurulumda boş (kurulum ve geri gelme sayılmaz) */
+    private var installDay = ""
+    /** Kurulum henüz sayılmadı (yalnız yeni kurulumda true başlar) */
+    private var isNew = false
+    /** En son sayılan gün ve hafta (pazartesi) */
+    private var activeDay = ""
+    private var activeWeek = ""
+    /** Daha önce olmuş "ilk"ler */
+    private var done: Set<FirstTime> = emptySet()
 
     override fun equals(other: Any?) = other is AnalyticsState && json == other.json
     override fun hashCode() = json.hashCode()
 
-    /**
-     * Olay sıraya girer (kapalıysa hiçbir şey olmaz). Çalışma süresi gün gün toplanır; gün değişince önceki günün toplamı
-     * tek `study_time` olayı olur. Kimlik yoksa `newId` ile oluşur.
-     */
-    fun record(e: AnalyticsEvent, at: Date, day: String, context: AnalyticsContext, newId: () -> String = { UUID.randomUUID().toString().uppercase() }) {
+    /** Uygulama açıldı ya da öne geldi: gün, hafta, kurulum, geri gelme ve haftalık dağılım gerekiyorsa bir kez sayılır */
+    fun opened(now: Now, profile: AnalyticsProfile) {
+        val day = now.clock.dayKey(now.date)
+        rollStudy(day)
         if (!enabled) return
-        if (device == null) device = newId()
-        rollStudy(day, context)
+        if (isNew) {
+            isNew = false
+            installDay = day
+            append(AnalyticsEvent.Install, day)
+        }
+        if (day == activeDay) return
+        activeDay = day
+        append(AnalyticsEvent.ActiveDay, day)
+        val install = runCatching { LocalDate.parse(installDay) }.getOrNull()
+        if (install != null) {
+            val passed = ChronoUnit.DAYS.between(install, LocalDate.parse(day)).toInt()
+            if (passed in AnalyticsConfig.returnDays) {
+                append(AnalyticsEvent.Returned(passed, monday(install)), day)
+            }
+        }
+        val week = monday(LocalDate.parse(day))
+        if (week == activeWeek) return
+        activeWeek = week
+        append(AnalyticsEvent.ActiveWeek, day)
+        for ((f, v) in profile.fields) append(AnalyticsEvent.WeekProfile(f, v), day)
+    }
+
+    /**
+     * Olay sıraya girer (kapalıysa yalnız "ilk kez" işaretlenir). Çalışma süresi gün gün toplanır; gün değişince önceki
+     * günün toplamı tek `study_time` olayı olur.
+     */
+    fun record(e: AnalyticsEvent, day: String) {
+        val new = e.firsts.filter { it !in done }
+        done = done + new
+        if (!enabled) return
+        rollStudy(day)
         if (e is AnalyticsEvent.StudyTime) {
             if (e.seconds <= 0) return
             studyDay = day
             studySeconds += e.seconds
-            studyAt = minute(at)
             return
         }
-        append(e, minute(at), context)
+        append(e, day)
+        for (f in new) append(AnalyticsEvent.First(f), day)
     }
 
-    /** Gün değiştiyse önceki günün çalışma süresi sıraya girer (zamanı o gün son sayılan an) */
-    fun rollStudy(day: String, context: AnalyticsContext) {
+    /** Gün değiştiyse önceki günün çalışma süresi o günün tarihiyle sıraya girer */
+    fun rollStudy(day: String) {
         if (!enabled || studyDay.isEmpty() || studyDay == day) return
-        if (studySeconds > 0) append(AnalyticsEvent.StudyTime(studySeconds), studyAt, context)
+        if (studySeconds > 0) append(AnalyticsEvent.StudyTime(studySeconds), studyDay)
         studyDay = ""
         studySeconds = 0
-        studyAt = 0
     }
 
-    private fun append(e: AnalyticsEvent, time: Long, context: AnalyticsContext) {
-        val d = device ?: return
-        seq += 1
-        queue.add(eventJSON(e, d, seq, time, context))
-        if (queue.size > AnalyticsConfig.queueLimit) repeat(queue.size - AnalyticsConfig.queueLimit) { queue.removeAt(0) }
+    private fun append(e: AnalyticsEvent, day: String) {
+        queue = queue + eventJSON(e, day)
+        drop(queue.size - AnalyticsConfig.queueLimit)
     }
 
-    /** Gönderilecek parti (en çok 200 olay); kapalıyken, kullanıcı henüz görmeden ya da sıra boşken null */
-    val batch: List<JSON>?
-        get() = if (!enabled || !noticed || queue.isEmpty()) null else queue.take(AnalyticsConfig.batchLimit)
-
-    /** Sunucu aldı: bu numaraya kadar olanlar sıradan çıkar (gönderilirken yeni gelenler kalır) */
-    fun acknowledge(through: Int, device: String) {
-        if (device != this.device) return
-        queue.removeAll { (it["seq"]?.int ?: 0) <= through }
+    private fun drop(n: Int) {
+        if (n <= 0) return
+        queue = queue.drop(n)
+        removed += n
     }
+
+    private fun monday(d: LocalDate): String = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toString()
+
+    /** Gönderilecek parti: olaylar ve gönderilince sıradan nereye kadar çıkılacağı */
+    class Batch internal constructor(val events: List<JSON>, internal val end: Int)
+
+    /** En çok 200 olay; kapalıyken, kullanıcı henüz görmeden ya da sıra boşken null */
+    val batch: Batch?
+        get() {
+            if (!enabled || !noticed || queue.isEmpty()) return null
+            val e = queue.take(AnalyticsConfig.batchLimit)
+            return Batch(e, removed + e.size)
+        }
+
+    /** Sunucu aldı: partidekiler sıradan çıkar (gönderilirken yeni gelenler kalır) */
+    fun acknowledge(b: Batch) = drop(minOf(b.end - removed, queue.size))
 
     /** Kullanıcı gördü (tanıtım bitti ya da Ana sayfa bildirimi gösterildi) */
     fun onboardingFinished(end: OnboardingEnd) {
         if (needsNotice && end != OnboardingEnd.done) return
-        noticed = true
-        needsNotice = false
+        noticeShown()
     }
 
     fun noticeShown() {
@@ -278,87 +373,103 @@ class AnalyticsState {
     }
 
     /**
-     * Anahtar açıldı ya da kapandı. Kapanınca bekleyen olaylar, kimlik ve süre silinir; kullanıcı daha önce gönderime izin
-     * vermişse son olay (`analytics_off`) döner, yalnız o gönderilir. Açılınca yeni kimlik ilk olayda oluşur.
+     * Anahtar açıldı ya da kapandı. Kapanınca bekleyen olaylar ve süre silinir; kullanıcı daha önce gönderime izin
+     * vermişse son olay (`analytics_off`) döner, yalnız o gönderilir.
      */
-    fun setEnabled(on: Boolean, at: Date, context: AnalyticsContext): List<JSON>? {
+    fun setEnabled(on: Boolean, day: String): List<JSON>? {
         if (on == enabled) return null
-        if (on) {
-            enabled = true
-            device = null
-            return null
-        }
-        var last: List<JSON>? = null
-        val d = device
-        if (noticed && d != null) last = listOf(eventJSON(AnalyticsEvent.AnalyticsOff, d, seq + 1, minute(at), context))
-        enabled = false
-        device = null
-        queue = mutableListOf()
+        enabled = on
+        if (on) return null
+        drop(queue.size)
         studyDay = ""
         studySeconds = 0
-        studyAt = 0
-        return last
+        return if (noticed) listOf(eventJSON(AnalyticsEvent.AnalyticsOff, day)) else null
     }
 
     // Kayıt
     val json: JSON
-        get() {
-            val o = OrderedMap<JSON>()
-            o["enabled"] = JSON.of(enabled)
-            device?.let { o["device"] = JSON.of(it) }
-            o["seq"] = JSON.of(seq)
-            o["queue"] = JSON.Arr(queue.toList())
-            o["noticed"] = JSON.of(noticed)
-            o["needsNotice"] = JSON.of(needsNotice)
-            o["studyDay"] = JSON.of(studyDay)
-            o["studySeconds"] = JSON.of(studySeconds)
-            o["studyAt"] = JSON.of(studyAt)
-            return JSON.Obj(o)
-        }
+        get() = JSON.obj(
+            "format" to JSON.of(format),
+            "enabled" to JSON.of(enabled),
+            "queue" to JSON.Arr(queue),
+            "noticed" to JSON.of(noticed),
+            "needsNotice" to JSON.of(needsNotice),
+            "studyDay" to JSON.of(studyDay),
+            "studySeconds" to JSON.of(studySeconds),
+            "installDay" to JSON.of(installDay),
+            "isNew" to JSON.of(isNew),
+            "activeDay" to JSON.of(activeDay),
+            "activeWeek" to JSON.of(activeWeek),
+            "done" to JSON.Arr(FirstTime.entries.filter { it in done }.map { JSON.of(it.rawValue) }),
+        )
 
     companion object {
         const val storageKey = "solvato_analytics_v1"
+        /** Kaydın biçimi: 2 = kimliksiz. Daha eskisi cihaz numarası taşırdı; okunurken numara ve bekleyenler atılır. */
+        const val format = 2
 
-        /** İlk kez açılış (kayıt yok): tanıtımı daha önce bitirmiş kullanıcı güncellemeyle geldi, bildirim görecek */
-        fun initial(onboarded: Boolean): AnalyticsState = AnalyticsState().also { it.needsNotice = onboarded }
+        /**
+         * Uygulama açılırken kayıt. `saved` yoksa yeni kurulum ya da analitik öncesi sürümden güncelleme (tanıtım bitmiş);
+         * eski biçimdeyse güncelleme. Güncellemede kurulum, geri gelme ve daha önce yapılmış ilkler (`done`) sayılmaz.
+         */
+        fun start(saved: JSON?, onboarded: Boolean, done: Set<FirstTime>): AnalyticsState {
+            if (saved != null && (saved["format"]?.int ?: 0) >= format) return from(saved)
+            return AnalyticsState().also { s ->
+                if (saved != null) {
+                    s.enabled = saved["enabled"]?.bool ?: true
+                    s.noticed = saved["noticed"]?.bool ?: false
+                    s.needsNotice = saved["needsNotice"]?.bool ?: false
+                    s.done = done
+                } else if (onboarded) {
+                    s.needsNotice = true
+                    s.done = done
+                } else {
+                    s.isNew = true
+                }
+            }
+        }
 
-        /** Dakikaya yuvarlanmış zaman (sn) */
-        fun minute(d: Date): Long = Math.floorDiv(d.epochSecond, 60L) * 60
+        /** Bir olayın gönderilen hâli: ad, gün, alanlar. Başka hiçbir şey yok. */
+        fun eventJSON(e: AnalyticsEvent, day: String): JSON =
+            JSON.obj("name" to JSON.of(e.name), "day" to JSON.of(day), "props" to JSON.Obj(e.props))
 
-        /** Bir olayın gönderilen hâli: kimlik, numara, ad, zaman, sürüm, platform, cihaz türü, alanlar */
-        fun eventJSON(e: AnalyticsEvent, device: String, seq: Int, time: Long, context: AnalyticsContext): JSON = JSON.Obj(
-            OrderedMap(
-                listOf(
-                    "device" to JSON.of(device), "seq" to JSON.of(seq), "name" to JSON.of(e.name), "time" to JSON.of(time),
-                    "version" to JSON.of(context.version), "platform" to JSON.of(AnalyticsConfig.platform),
-                    "form" to JSON.of(context.form.rawValue), "props" to JSON.Obj(e.props),
-                ),
-            ),
+        /** İstek gövdesi: platform, cihaz türü (telefon / tablet) ve sayımlar */
+        fun body(events: List<JSON>, form: DeviceForm): JSON = JSON.obj(
+            "platform" to JSON.of(AnalyticsConfig.platform), "form" to JSON.of(form.rawValue), "counts" to JSON.Arr(events),
         )
 
-        /** İstek gövdesi */
-        fun body(events: List<JSON>): JSON = JSON.obj("events" to JSON.Arr(events))
-
-        fun from(j: JSON): AnalyticsState = AnalyticsState().also { s ->
+        internal fun from(j: JSON): AnalyticsState = AnalyticsState().also { s ->
             s.enabled = j["enabled"]?.bool ?: true
-            s.device = j["device"]?.string
-            s.seq = j["seq"]?.int ?: 0
-            s.queue = (j["queue"]?.array ?: emptyList()).toMutableList()
+            s.queue = j["queue"]?.array ?: emptyList()
             s.noticed = j["noticed"]?.bool ?: false
             s.needsNotice = j["needsNotice"]?.bool ?: false
             s.studyDay = j["studyDay"]?.string ?: ""
             s.studySeconds = j["studySeconds"]?.int ?: 0
-            s.studyAt = j["studyAt"]?.long ?: 0
+            s.installDay = j["installDay"]?.string ?: ""
+            s.isNew = j["isNew"]?.bool ?: false
+            s.activeDay = j["activeDay"]?.string ?: ""
+            s.activeWeek = j["activeWeek"]?.string ?: ""
+            s.done = (j["done"]?.array ?: emptyList()).mapNotNull { FirstTime.from(it.string) }.toSet()
         }
     }
+}
+
+/** Kullanım sayımlarının kaydı (uygulama açılırken bir kez) */
+fun AppModel.startAnalytics(): AnalyticsState {
+    val done = mutableSetOf<FirstTime>()
+    if (stats.totalSessions > 0) done += listOf(FirstTime.roundStarted, FirstTime.roundFinished)
+    if (persistence.loadAccount() != null || persistence.loadSyncState() != null) done += FirstTime.account
+    if (settings.teacherCode.isNotEmpty()) done += FirstTime.teacherCode
+    if (settings.reminder) done += FirstTime.reminder
+    return AnalyticsState.start(persistence.loadAnalytics(), settings.onboarded, done)
 }
 
 /** Analitik metinleri (tanıtım kartı, Ayarlar satırı, Ana sayfa bildirimi) */
 object AnalyticsText {
     const val cardTitle = "Gizlilik"
     const val toggle = "Uygulamayı geliştirmemize yardım et"
-    const val toggleSub = "Hangi ekranların kullanıldığını adsız olarak paylaşır. Adın ve ilerlemen kimseyle eşleştirilmez."
+    const val toggleSub = "Solfado'yu geliştirebilmemiz için hangi ekranların ne kadar kullanıldığını kimliksiz sayılar olarak gönderir. Seni ya da cihazını tanıtan hiçbir şey gitmez."
     const val settingsRow = "Kullanım verisi paylaş"
-    const val settingsSub = "Adsız; ayrıntı Gizlilik'te"
+    const val settingsSub = "Kimliksiz sayılar; ayrıntı Gizlilik'te"
     const val notice = "Yeni: adsız kullanım verisi. Ayarlar'dan kapatabilirsin."
 }

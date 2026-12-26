@@ -1,24 +1,21 @@
-// Hesap (hesap.md, android.md "Hesap"): ayarlar (sunucu adresi, Google istemci kimliği), yaş kontrolü, sunucu
-// isteklerinin gövdeleri ve yanıtları, karşılama ekranının kuralı, ad önerisi, kullanıcıya görünen metinler. iOS
-// karşılığı App/Account.swift. Android'de yalnız Misafir ve Google: Google kimlik belgesi Credential Manager'dan alınır,
-// sunucu doğrular (aynı Google Cloud projesi → aynı hesap). Ağ ve Google penceresi uygulama katmanında.
+// Hesap (solvato-ios docs/ozellikler/hesap.md, veri-kullanici-hesabinda.md): ilerleme kullanıcının kendi Google
+// Drive'ında, sunucumuzda değil. Burada: ayarlar, hesap kaydı, yaş kontrolü, karşılama ekranının kuralı, eski sunucu
+// hesabından geçişin istekleri (60 gün), kullanıcıya görünen metinler. iOS karşılığı App/Account.swift. Android'de yalnız
+// Misafir ve Google; kimlik Credential Manager'dan, Drive izni Google'ın yetkilendirme istemcisinden (AccountNetwork.kt).
 package com.solvato.core
 
-/**
- * Hesap özelliğinin ayarları. Sunucu adresi ve Google istemci kimliği girilene kadar hesap kapalı: hiçbir hesap ekranı
- * görünmez, uygulama Misafir olarak çalışır, ağ kodu çağrılmaz.
- */
+/** Hesap özelliğinin ayarları. Google istemci kimliği null yapılırsa hesap kapanır: hiçbir hesap ekranı görünmez. */
 object AccountConfig {
-    /** Kendi sunucumuz (Cloudflare Worker, solvato-admin). null yapılırsa hesap kapanır. */
+    /** Kendi sunucumuz (Cloudflare Worker, solvato-admin): hesapta yalnız eski sürümden geçiş için */
     val serverBase: String? = "https://solvato.solfado.workers.dev"
     /**
      * Google Cloud Console'daki web OAuth istemcisinin kimliği ("…apps.googleusercontent.com"): Credential Manager kimlik
-     * belgesini bu kimliğe hedefli verir, sunucu `GOOGLE_WEB_CLIENT_ID` ile doğrular (Solfado projesi, "Solfado web";
+     * belgesini bu kimliğe hedefli verir (belge cihazdan çıkmaz, yalnız ilk ad okunur; Solfado projesi, "Solfado web";
      * Ceren, 11 Aralık). Android istemcileri paket adı + Play imzalama ve yükleme anahtarlarının SHA-1'iyle açıldı.
      */
     val googleWebClientId: String? = "874226265896-8cpsp0rcn1822uo7nbm0466lh79dms2i.apps.googleusercontent.com"
 
-    val enabled: Boolean get() = serverBase != null && googleWebClientId != null
+    val enabled: Boolean get() = googleWebClientId != null
 }
 
 enum class AccountProvider {
@@ -31,20 +28,28 @@ enum class AccountProvider {
     }
 }
 
-/** Telefondaki hesap kaydı (`solvato_account_v1`). Oturum anahtarı burada değil, Android Keystore ile şifreli depoda. */
+/** Telefondaki hesap kaydı (`solvato_account_v1`). Belirteç ve oturum anahtarı burada değil. */
 data class AccountRecord(
     val provider: AccountProvider,
     /** Apple kimliği (Android'de hep boş; Apple ile giriş yalnız iPhone ve iPad'de) */
     val appleUser: String = "",
+    /** İlerleme kullanıcının bulutunda. false: eski sürümün sunucu hesabı, geçiş bekliyor. */
+    val cloud: Boolean = true,
+    /** Geçişin ilk denendiği an (ms; 0 = denenmedi). Android'de kullanılmaz, iOS'la kayıt biçimi aynı. */
+    val movingSince: Long = 0,
 ) {
-    val json: JSON get() = JSON.obj("provider" to JSON.of(provider.rawValue), "appleUser" to JSON.of(appleUser))
+    val json: JSON
+        get() = JSON.obj(
+            "provider" to JSON.of(provider.rawValue), "appleUser" to JSON.of(appleUser), "cloud" to JSON.of(cloud),
+            "movingSince" to JSON.of(movingSince),
+        )
 
     companion object {
         const val storageKey = "solvato_account_v1"
 
         fun from(json: JSON): AccountRecord? {
             val p = AccountProvider.from(json["provider"]?.string) ?: return null
-            return AccountRecord(p, json["appleUser"]?.string ?: "")
+            return AccountRecord(p, json["appleUser"]?.string ?: "", json["cloud"]?.bool ?: false, json["movingSince"]?.long ?: 0)
         }
     }
 }
@@ -80,37 +85,21 @@ object AccountAge {
     fun years(currentYear: Int): List<Int> = (currentYear downTo currentYear - 100).toList()
 }
 
-/** Sunucu istekleri ve yanıtları (hesap-api.md) */
+/** Eski sunucu hesabından geçiş (60 gün; hesap-api.md). Yeni hesap açılmaz, belge gönderilmez: yalnız okunur ve silinir. */
 object AccountAPI {
     object Path {
-        const val apple = "/auth/apple"
-        const val google = "/auth/google"
-        const val account = "/account"
         const val sync = "/sync"
-    }
-
-    /** Google (Android): Credential Manager'ın verdiği kimlik belgesi; sunucu imzasını ve hedefini doğrular */
-    fun googleBody(idToken: String): JSON = JSON.obj("idToken" to JSON.of(idToken))
-
-    fun createBody(ticket: String): JSON = JSON.obj("ticket" to JSON.of(ticket))
-
-    /** Giriş yanıtı: var olan hesap → oturum; yeni kimlik → hesap açmak için bilet (Google'da ilk ad da gelebilir) */
-    sealed class AuthResult {
-        data class Session(val token: String) : AuthResult()
-        data class NewAccount(val ticket: String, val name: String?) : AuthResult()
-    }
-
-    fun authResult(j: JSON): AuthResult? {
-        j["session"]?.string?.let { return AuthResult.Session(it) }
-        j["ticket"]?.string?.let { return AuthResult.NewAccount(it, AccountName.suggestion(j["name"]?.string)) }
-        return null
+        /** Kullanıcı hesabını sildi */
+        const val account = "/account"
+        /** İlerleme buluta taşındı: sunucudaki kayıt silinir */
+        const val moved = "/account/moved"
     }
 
     data class SyncResponse(val version: Int, val doc: SyncDocument?)
 
     /**
-     * `GET /sync` ve 409 yanıtı: sürüm ve belge (hesap boşsa belge yok). Belge uygulamanın tanımadığı yeni bir biçimdeyse
-     * null (üzerine yazılmaz; uygulama güncellenince eşitlenir).
+     * `GET /sync` yanıtı: sürüm ve belge (hesap boşsa belge yok). Belge uygulamanın tanımadığı yeni bir biçimdeyse null
+     * (üzerine yazılmaz; uygulama güncellenince eşitlenir).
      */
     fun syncResponse(j: JSON): SyncResponse? {
         val v = j["version"]?.int ?: return null
@@ -119,13 +108,14 @@ object AccountAPI {
         val doc = j["doc"]?.let { if (it == JSON.Null) null else SyncDocument.from(it) }
         return SyncResponse(v, doc)
     }
-
-    /** `PUT /sync`: bilinen sürüm ve yeni belge; sürüm değiştiyse sunucu 409 ile güncelini döner */
-    fun syncBody(version: Int, doc: SyncDocument): JSON = JSON.obj("version" to JSON.of(version), "doc" to doc.json)
 }
 
-/** Eşitleme durumu (Ayarlar › Hesap'taki satır) */
-enum class SyncStatus { synced, offline }
+/** Eşitleme durumu (Ayarlar › Hesap'taki satır). iOS'taki "iCloud kapalı" Android'de yok. */
+enum class SyncStatus {
+    synced, offline,
+    /** Google Drive'da yer yok */
+    full,
+}
 
 /** Hesap ekranlarının yazıları */
 object AccountText {
@@ -151,7 +141,7 @@ object AccountText {
     fun failed(code: String?): String = if (code.isNullOrBlank()) failed else "$failed (kod: $code)"
     /** Gizlilik duyurusu (hesap sayfasında) */
     const val privacyNote =
-        "Yeni: isteğe bağlı hesap. Hesap açarsan ilerlemen ve ayarların sunucumuzda saklanır; e-posta adresin ve doğum yılın saklanmaz. Misafirken hiçbir şey gönderilmez."
+        "Hesap isteğe bağlı. İlerlemen ve ayarların kendi Google hesabında ya da iCloud'unda saklanır; bize gelmez, biz göremeyiz. E-posta adresin ve doğum yılın saklanmaz."
     const val privacyLink = "Gizlilik politikası"
     const val close = "Kapat"
 
@@ -168,16 +158,43 @@ object AccountText {
     const val openTitle = "Hesap aç"
     fun signedIn(p: AccountProvider): String = if (p == AccountProvider.apple) "Apple ile giriş yapıldı" else "Google ile giriş yapıldı"
     fun status(s: SyncStatus): String = if (s == SyncStatus.synced) "Az önce eşitlendi" else "Çevrimdışı · bağlanınca eşitlenecek"
-    /** Giriş türü ve eşitleme durumu tek satır: "Google ile giriş yapıldı · Az önce eşitlendi" */
-    fun statusLine(p: AccountProvider, s: SyncStatus): String = signedIn(p) + " · " + status(s)
+    /**
+     * Giriş türü ve eşitleme durumu tek satır: "Google ile giriş yapıldı · Az önce eşitlendi". Yer yokken yalnız giriş türü
+     * (nedeni `problem` yazar).
+     */
+    fun statusLine(p: AccountProvider, s: SyncStatus): String = if (s == SyncStatus.full) signedIn(p) else signedIn(p) + " · " + status(s)
+    fun storage(p: AccountProvider): String =
+        if (p == AccountProvider.apple) "İlerlemen iCloud'unda saklanır." else "İlerlemen Google hesabında saklanır."
+    /** Eşitleme sürmüyorsa küçük not. `lastSyncAt` ms, 0 = hiç eşitlenmedi. */
+    fun problem(s: SyncStatus, lastSyncAt: Long, clock: DayClock): String? = when (s) {
+        SyncStatus.synced -> null
+        SyncStatus.full -> "Google Drive'ında yer yok, ilerlemen yalnız bu cihazda."
+        SyncStatus.offline -> if (lastSyncAt <= 0) null else {
+            val d = dateFromMs(lastSyncAt)
+            "Son eşitleme: ${clock.day(d)} ${ProfileText.months[clock.month(d) - 1]} %02d.%02d".format(clock.hour(d), clock.minute(d))
+        }
+    }
+
+    // Drive izni
+    const val driveDenied = "Solfado ilerlemeni Google hesabına kaydedemedi. Giriş için Drive iznini vermen gerekiyor."
+    const val retry = "Tekrar dene"
+    // Eski sürümden geçiş
+    const val movePrompt = "Solfado artık ilerlemeni kendi Google hesabında saklıyor. Devam etmek için izin ver."
+    const val moveAllow = "İzin ver"
     const val signOut = "Çıkış yap"
     const val signOutConfirm = "Çıkış yapılsın mı? Bu telefondaki ilerleme silinir; hesabındaki ilerleme korunur."
     const val delete = "Hesabı sil"
+    /** Yalnız Google (Android'de Apple ile giriş yok) */
     const val deleteConfirm =
-        "Hesabın ve sunucudaki bütün ilerlemen kalıcı olarak silinir. Bu telefondaki ilerleme kalır ve Misafir olarak devam edersin."
+        "Google hesabındaki Solfado ilerlemen kalıcı olarak silinir. Bu cihazdaki ilerleme de silinir."
     const val cancel = "Vazgeç"
-    const val signOutOffline =
-        "Çıkış yapılamadı: bu telefonda henüz hesabına gönderilmemiş ilerleme var. İnternete bağlanıp yeniden dene."
+    /** Gönderilmemiş ilerleme varken çıkış yapılmaz: cihazdaki silinir, buluttaki eksik kalırdı */
+    fun signOutBlocked(s: SyncStatus): String =
+        if (s == SyncStatus.full) {
+            "Çıkış yapılamadı: Google Drive'ında yer yok, ilerlemen yalnız bu telefonda. Yer açıp yeniden dene."
+        } else {
+            "Çıkış yapılamadı: bu telefonda henüz hesabına gönderilmemiş ilerleme var. İnternete bağlanıp yeniden dene."
+        }
     const val deleteFailed = "Hesap silinemedi. İnternet bağlantını kontrol edip yeniden dene."
 
     /** İlerlemeyi sıfırla uyarısı (hesaplıysa ek cümleyle) */

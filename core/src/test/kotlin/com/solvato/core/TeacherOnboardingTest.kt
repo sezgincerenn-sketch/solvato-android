@@ -93,6 +93,9 @@ class TeacherLegalTest {
         )
         assertEquals(listOf("Bravura", "Outfit", "JetBrains Mono", "Liberation Serif"), Legal.licenses.map { it.name })
         assertTrue(Legal.licenses.all { (it.text ?: "").length > 500 })
+        val all = Legal.privacy.flatMap { it.body }.joinToString("\n")
+        assertTrue(all.contains("Sunucumuz seni tanıtan hiçbir veri almaz."))
+        for (old in listOf("kendi sunucumuzda saklanır", "cihaz numarası gider", "formundan")) assertFalse(all.contains(old), old)
     }
 }
 
@@ -109,48 +112,24 @@ class HelpSupportTest {
             ),
             HelpContent.items.map { it.question },
         )
+        assertTrue(HelpContent.items[6].answer.contains("kendi Google hesabında ya da iCloud'unda"))
         assertTrue(HelpContent.items[1].answer.contains("son 50 sorunun en az %80'ini"))
         assertEquals("genişletilmiş", AccessibilityText.disclosure(true))
         assertEquals("daraltılmış", AccessibilityText.disclosure(false))
     }
 
-    @Test fun supportTexts() {
+    /** "Bize yaz": e-posta uygulaması hazır alıcı, konu ve sürüm satırıyla açılır */
+    @Test fun mail() {
         assertEquals("Bize yaz", SupportContent.title)
         assertEquals("Bize yaz", AppView.contact.title)
-        assertEquals("Bir sorun ya da önerin mi var? Yaz, okuyalım.", SupportContent.intro)
-        assertEquals("120/1000", SupportContent.counter("a".repeat(120)))
-        assertEquals(1000, SupportContent.limited("a".repeat(1200)).length)
-        assertEquals("Mesajın bize ulaştı. Teşekkürler!", SupportContent.resultText(SupportSendResult.sent))
-        assertEquals("İnternet bağlantısı yok. Mesajın burada duruyor; bağlanınca yeniden gönder.", SupportContent.resultText(SupportSendResult.offline))
-        assertTrue(SupportContent.clearsForm(SupportSendResult.sent))
-        assertFalse(SupportContent.clearsForm(SupportSendResult.offline))
-        assertEquals(SupportSendResult.sent, SupportContent.result(201))
-        assertEquals(SupportSendResult.tooMany, SupportContent.result(429))
-        assertEquals(SupportSendResult.failed, SupportContent.result(500))
-        val all = listOf(SupportContent.intro, SupportContent.emailLabel, SupportContent.emailNote, HelpContent.contactNote)
-        assertFalse(all.any { it.contains("@") })
-    }
-
-    @Test fun validation() {
-        assertTrue(SupportContent.isValidEmail(""))
-        assertTrue(SupportContent.isValidEmail(" veli@ornek.com "))
-        assertFalse(SupportContent.isValidEmail("veli"))
-        assertFalse(SupportContent.isValidEmail("@ornek.com"))
-        assertFalse(SupportContent.isValidEmail("ve li@ornek.com"))
-        assertFalse(SupportContent.isValidEmail("a@b@c"))
-        assertFalse(SupportContent.canSend("   ", ""), "boş mesajda pasif")
-        assertTrue(SupportContent.canSend("Ses gelmiyor", ""))
-        assertFalse(SupportContent.canSend("Ses gelmiyor", "yanlis"))
-        assertFalse(SupportContent.canSend("a".repeat(1001), ""))
-    }
-
-    /** Yalnız mesaj, (varsa) e-posta, sürümler ve cihaz türü gider; kimlik ya da ad yok. Sunucu alan adı "ios" (iOS'la ortak), platform "android" */
-    @Test fun body() {
-        val b = SupportContent.body("  Ses gelmiyor\n", "", "1.0 (2042)", "15", DeviceForm.tablet)
-        assertEquals("""{"message":"Ses gelmiyor","app":"1.0 (2042)","ios":"15","form":"tablet","platform":"android"}""", b.serialized)
-        val e = SupportContent.body("Merhaba", " veli@ornek.com ", "1.0", "Android 15", DeviceForm.phone)
-        assertEquals(listOf("message", "email", "app", "ios", "form", "platform"), e.obj?.keys)
-        assertEquals("veli@ornek.com", e["email"]?.string)
+        assertEquals("E-posta uygulaması bulunamadı. Bize şu adresten yazabilirsin:", SupportContent.noMail)
+        val line = SupportContent.versionLine("1.1 (2050)", "Android 15", DeviceForm.phone)
+        assertEquals("Uygulama 1.1 (2050) · Android 15 · telefon", line)
+        assertTrue(SupportContent.versionLine("1.1", "Android 15", DeviceForm.tablet).endsWith("· tablet"))
+        val url = SupportContent.mailURL(line)
+        assertTrue(url.startsWith("mailto:solfado.destek@gmail.com?subject=Solfado%20destek&body=%0D%0A"))
+        assertFalse(url.contains("+"))
+        assertEquals("\r\n\r\n\r\n$line", java.net.URLDecoder.decode(url.substringAfter("body="), "UTF-8"))
     }
 }
 

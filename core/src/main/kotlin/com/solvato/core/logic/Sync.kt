@@ -33,7 +33,7 @@ fun DailyRecord.Companion.from(json: JSON?): DailyRecord? {
     return DailyRecord(d, c, s, j["marks"]?.string ?: "")
 }
 
-/** Hesaptaki ilerleme belgesi (sunucuda tek JSON olarak saklanır; `GET/PUT /sync`) */
+/** Hesaptaki ilerleme belgesi (kullanıcının Google Drive'ında tek JSON dosyası) */
 class SyncDocument {
     /** İlerlemeyi sıfırla her seferinde bir artırır; daha eski dönemin payları geçersiz */
     var epoch = 0
@@ -70,7 +70,7 @@ class SyncDocument {
         }
 
     companion object {
-        /** Biçim sürümü: sunucu belgeyi okumaz, yalnız saklar; uygulama tanımadığı sürümü değiştirmez */
+        /** Biçim sürümü: uygulama tanımadığı sürümü değiştirmez */
         const val format = 1
 
         fun from(json: JSON): SyncDocument = SyncDocument().also { d ->
@@ -151,7 +151,7 @@ class SyncState(
 /** Telefondaki eşitlenen veriler */
 data class SyncLocal(val stats: AppStats, val settings: Settings, val theme: ThemeMode, val daily: Map<String, DailyRecord>)
 
-/** Birleştirme sonucu: telefona yazılacak veri, yeni eşitleme kaydı, sunucuya gidecek belge */
+/** Birleştirme sonucu: telefona yazılacak veri, yeni eşitleme kaydı, buluta gidecek belge */
 data class SyncMerge(val local: SyncLocal, val state: SyncState, val upload: SyncDocument)
 
 object Sync {
@@ -205,7 +205,7 @@ object Sync {
             st.baseline = emptyStats
             st.epoch = doc.epoch
         } else if (doc.epoch < st.epoch) {
-            // Bu telefonda sıfırlandı, sunucu henüz bilmiyor: eski dönemin payları silinir
+            // Bu telefonda sıfırlandı, bulut henüz bilmiyor: eski dönemin payları silinir
             doc.epoch = st.epoch
             doc.devices = OrderedMap()
         }

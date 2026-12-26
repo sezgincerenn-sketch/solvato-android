@@ -1,7 +1,7 @@
 // Hesap ve eşitleme (hesap.md): birleştirme kuralları iki cihazla (telefon, tablet), Misafir ilerlemesinin hesaba eklenmesi,
 // çevrimdışı turların kaybolmadan ve iki kez sayılmadan birleşmesi, ayarlarda son değiştirilen, sıfırlama, günün meydan
-// okuması; yaş kontrolü, sunucu yanıtları ve kayıtların JSON'u. iOS: SyncTests. Android farkı: Google girişi Credential
-// Manager kimlik belgesiyle (adres ve PKCE testleri yerine kimlik belgesi gövdesi).
+// okuması; yaş kontrolü, eski sunucunun yanıtı ve kayıtların JSON'u. iOS: SyncTests. Android farkı: Google girişi
+// Credential Manager ile (adres ve PKCE testleri yok).
 package com.solvato.core
 
 import java.time.ZoneId
@@ -308,7 +308,7 @@ class SyncTest {
         assertEquals(phone.state, SyncState.from(JSON.parse(phone.state.json.serialized)))
         val acc = AccountRecord(AccountProvider.google)
         assertEquals(acc, AccountRecord.from(JSON.parse(acc.json.serialized)))
-        val text = AccountAPI.syncBody(3, doc).serialized
+        val text = doc.json.serialized
         for (word in listOf("birth", "email", "year", "givenName")) assertFalse(text.contains(word), word)
     }
 
@@ -323,19 +323,8 @@ class SyncTest {
         assertEquals("Doğum yılın, 2012", AccountText.yearLabel(2012))
     }
 
-    /** Android: Google kimlik belgesi sunucuya yalnız { idToken } olarak gider; istemci kimliği girilene kadar hesap kapalı */
-    @Test fun googleCredential() {
-        assertEquals("""{"idToken":"eyJ.abc"}""", AccountAPI.googleBody("eyJ.abc").serialized)
-        assertEquals("/auth/google", AccountAPI.Path.google)
-        assertEquals(AccountConfig.googleWebClientId != null, AccountConfig.enabled)
-    }
-
+    /** Eski sunucunun yanıtı (geçiş) */
     @Test fun apiResponses() {
-        assertEquals(AccountAPI.AuthResult.Session("S1"), AccountAPI.authResult(JSON.parse("""{"session":"S1"}""")))
-        assertEquals(AccountAPI.AuthResult.NewAccount("T1", null), AccountAPI.authResult(JSON.parse("""{"ticket":"T1"}""")))
-        assertEquals(AccountAPI.AuthResult.NewAccount("T1", "Ayşe Nur"), AccountAPI.authResult(JSON.parse("""{"ticket":"T1","name":"  Ayşe Nur "}""")))
-        assertEquals(AccountAPI.AuthResult.NewAccount("T1", null), AccountAPI.authResult(JSON.parse("""{"ticket":"T1","name":" "}""")))
-        assertNull(AccountAPI.authResult(JSON.parse("{}")))
         val empty = AccountAPI.syncResponse(JSON.parse("""{"version":0,"doc":null}"""))!!
         assertEquals(0, empty.version)
         assertNull(empty.doc)
@@ -357,7 +346,16 @@ class SyncTest {
         assertEquals("Solfado'ya hoş geldin", AccountText.welcomeTitle)
         assertEquals("Girişsiz başlarsın; ilerlemen bu cihazda tutulur.", AccountText.guestNote)
         assertTrue(AccountText.offline.contains("Ayarlar'dan"))
-        assertTrue(AccountText.privacyNote.contains("e-posta adresin ve doğum yılın saklanmaz"))
+        assertTrue(AccountText.privacyNote.contains("E-posta adresin ve doğum yılın saklanmaz"))
+        assertEquals("İlerlemen Google hesabında saklanır.", AccountText.storage(AccountProvider.google))
+        assertEquals("Google ile giriş yapıldı", AccountText.statusLine(AccountProvider.google, SyncStatus.full))
+        val t = epochMs(clock.date(2026, 12, 26).plusSeconds(9 * 3600 + 300))
+        assertEquals("Son eşitleme: 26 Aralık 09.05", AccountText.problem(SyncStatus.offline, t, clock))
+        assertNull(AccountText.problem(SyncStatus.offline, 0, clock))
+        assertNull(AccountText.problem(SyncStatus.synced, t, clock))
+        assertEquals("Google Drive'ında yer yok, ilerlemen yalnız bu cihazda.", AccountText.problem(SyncStatus.full, t, clock))
+        assertTrue(AccountText.deleteConfirm.startsWith("Google hesabındaki Solfado ilerlemen kalıcı olarak silinir."))
+        assertTrue(AccountText.signOutBlocked(SyncStatus.full).contains("yer yok"))
         assertEquals("Çevrimdışı · bağlanınca eşitlenecek", AccountText.status(SyncStatus.offline))
         assertEquals(
             "XP, seri ve tüm istatistiklerin silinecek. Bu geri alınamaz. Hesabındaki ilerleme de sıfırlanır.",

@@ -7,7 +7,7 @@ data class HelpItem(val question: String, val answer: String)
 object HelpContent {
     const val title = "Yardım ve destek"
 
-    // Bize yaz (uygulama içi form, kullanici-testi-revize-2.md §4; adres görünmez)
+    // Bize yaz (e-posta uygulamasını açar)
     val contactTitle get() = SupportContent.title
     val contactNote get() = SupportContent.intro
 
@@ -38,7 +38,7 @@ object HelpContent {
         ),
         HelpItem(
             "Verilerim nerede, silinir mi?",
-            "İlerlemen ve ayarların yalnız bu telefonda saklanır, hiçbir yere gönderilmez. Uygulamayı silersen onlar da silinir. Baştan başlamak istersen Ayarlar › İlerlemeyi sıfırla.",
+            "Misafirken ilerlemen ve ayarların yalnız bu telefonda saklanır; uygulamayı silersen onlar da silinir. Hesap açarsan kendi Google hesabında ya da iCloud'unda saklanır, biz göremeyiz. Hepsini silmek için Ayarlar › Hesap › Hesabı sil; baştan başlamak için Ayarlar › İlerlemeyi sıfırla.",
         ),
     )
 }

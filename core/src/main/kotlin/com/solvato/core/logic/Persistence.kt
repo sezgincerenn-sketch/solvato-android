@@ -120,11 +120,15 @@ class Persistence(val store: KeyValueStore) {
     // Hesap
     fun loadSyncState(): SyncState? = JSON.parseOrNull(store.read(SyncState.storageKey))?.let { SyncState.from(it) }
     fun save(s: SyncState?) = store.write(SyncState.storageKey, s?.json?.serialized)
+    /** Son eşitlenen belgenin kopyası (`solvato_sync_doc_v1`): dosya sonradan yoksa silindiği buradan anlaşılır */
+    fun loadSyncDocument(): SyncDocument? = JSON.parseOrNull(store.read(syncDocumentKey))?.let { SyncDocument.from(it) }
+    fun save(d: SyncDocument?) = store.write(syncDocumentKey, d?.json?.serialized)
     fun loadAccount(): AccountRecord? = JSON.parseOrNull(store.read(AccountRecord.storageKey))?.let { AccountRecord.from(it) }
     fun save(a: AccountRecord?) = store.write(AccountRecord.storageKey, a?.json?.serialized)
 
-    // Analitik (solvato_analytics_v1). Çıkışta silinmez: anahtar ve cihaz kimliği hesaptan bağımsız
-    fun loadAnalytics(): AnalyticsState? = JSON.parseOrNull(store.read(AnalyticsState.storageKey))?.let { AnalyticsState.from(it) }
+    // Kullanım sayımları (solvato_analytics_v1). Çıkışta silinmez: anahtar hesaptan bağımsız. Kaydın yorumu (eski biçim
+    // dahil) `AppModel.startAnalytics`te
+    fun loadAnalytics(): JSON? = JSON.parseOrNull(store.read(AnalyticsState.storageKey))
     fun save(a: AnalyticsState) = store.write(AnalyticsState.storageKey, a.json.serialized)
 
     // Gizlilik onayı (solvato_privacy_consent_v1): tanıtımın ilk adımında onaylandığı gün (YYYY-MM-DD)
@@ -139,12 +143,13 @@ class Persistence(val store: KeyValueStore) {
     companion object {
         const val lastLessonKey = "solvato_last_lesson_v1"
         const val rotateHintKey = "notalik_rotate_hint_v1"
+        const val syncDocumentKey = "solvato_sync_doc_v1"
         const val privacyConsentKey = "solvato_privacy_consent_v1"
 
         /** Uygulamanın bütün kayıtları (çıkışta silinir; analitik kaydı ve gizlilik onayı hariç) */
         val allKeys = listOf(
             Settings.storageKey, AppStats.storageKey, ThemeMode.storageKey, Games.dailyStorageKey, rotateHintKey, lastLessonKey,
-            SyncState.storageKey, AccountRecord.storageKey,
+            SyncState.storageKey, syncDocumentKey, AccountRecord.storageKey,
         )
     }
 }
