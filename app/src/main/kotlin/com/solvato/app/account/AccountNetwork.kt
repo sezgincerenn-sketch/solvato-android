@@ -1,32 +1,55 @@
-// Hesabın ağ ve kimlik katmanı (iOS Account/AccountNetwork.swift; hesap.md, android.md "Hesap"): oturum anahtarı
-// Android Keystore'daki bir anahtarla şifrelenip yedeklenmeyen klasörde (yalnız bu cihaz), kendi sunucumuza HTTPS
-// istekleri (çerez ve önbellek yok) ve Google ile giriş (Credential Manager, olmazsa eski hesap penceresi; kimlik belgesi web istemci kimliğine
-// hedefli). Uygulamada hesap ağ isteği yalnız bu dosyada ve yalnız AccountConfig.serverBase adresine gider. Misafirde
-// ve hesap kapalıyken hiç çağrılmaz.
+// Hesabın ağ ve kimlik katmanı (iOS Account/AccountNetwork.swift; solvato-ios docs/ozellikler/veri-kullanici-hesabinda.md):
+// Google ile giriş (Credential Manager, olmazsa eski hesap penceresi), Drive izni ve erişim belirteci (Google'ın
+// yetkilendirme istemcisi; belirteci Google Play hizmetleri tutar, uygulama kaydetmez), Drive istekleri ve eski sunucu
+// hesabından geçişin istekleri (60 gün). Eski oturum anahtarı Android Keystore ile şifreli, yedeklenmeyen klasörde.
+// Uygulamada hesap ağ isteği yalnız bu dosyada: Google'a ve (geçiş için) AccountConfig.serverBase'e. Misafirde ve hesap
+// kapalıyken hiç çağrılmaz.
 package com.solvato.app.account
 
+import android.accounts.Account
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.gms.auth.GoogleAuthUtil
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.AuthorizationResult
+import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
 import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
+import com.google.android.gms.common.api.Scope
+import com.google.android.gms.tasks.Task
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.solvato.core.AccessTokens
+import com.solvato.core.AccountConfig
+import com.solvato.core.AccountName
+import com.solvato.core.CloudError
+import com.solvato.core.CloudHTTP
+import com.solvato.core.CloudRequest
+import com.solvato.core.CloudResponse
+import com.solvato.core.DriveStore
 import com.solvato.core.JSON
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.KeyStore
@@ -35,11 +58,17 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import com.google.android.gms.auth.api.signin.GoogleSignIn as LegacyGoogleSignIn
 
-// MARK: Oturum anahtarı
-/** Oturum anahtarı: Keystore anahtarıyla AES-GCM; dosya yedeklenmeyen klasörde, anahtar cihazdan çıkmaz */
-class SessionStore(context: Context) {
+// MARK: Eski oturum anahtarı
+interface SessionBox {
+    fun read(): String?
+    fun write(token: String?)
+}
+
+/** Eski sunucu hesabının oturum anahtarı (yalnız geçiş bitene kadar): Keystore anahtarıyla AES-GCM; dosya yedeklenmeyen klasörde, anahtar cihazdan çıkmaz */
+class SessionStore(context: Context) : SessionBox {
     private val file = File(context.noBackupFilesDir, "oturum")
     private val alias = "com.solvato.app.session"
 
@@ -56,7 +85,7 @@ class SessionStore(context: Context) {
         return g.generateKey()
     }
 
-    fun read(): String? = runCatching {
+    override fun read(): String? = runCatching {
         if (!file.exists()) return null
         val parts = file.readText().split(":")
         val iv = Base64.decode(parts[0], Base64.NO_WRAP)
@@ -66,7 +95,7 @@ class SessionStore(context: Context) {
         String(c.doFinal(data), Charsets.UTF_8)
     }.getOrNull()
 
-    fun write(token: String?) {
+    override fun write(token: String?) {
         if (token == null) {
             file.delete()
             return
@@ -88,56 +117,154 @@ sealed class AccountError : Exception() {
     object Offline : AccountError() { private fun readResolve(): Any = Offline }
     /** Oturum geçersiz (hesap silinmiş) */
     object Unauthorized : AccountError() { private fun readResolve(): Any = Unauthorized }
-    /** Eşitlemede belge değişmiş (409) */
-    class Conflict(val json: JSON) : AccountError()
+    /** Yol yok (404) */
+    object Missing : AccountError() { private fun readResolve(): Any = Missing }
     object Failed : AccountError() { private fun readResolve(): Any = Failed }
     object Cancelled : AccountError() { private fun readResolve(): Any = Cancelled }
 }
 
-/** Kendi sunucumuza JSON istekleri */
-class AccountServer(private val base: String) {
-    suspend fun send(method: String, path: String, body: JSON? = null, token: String? = null): JSON = withContext(Dispatchers.IO) {
-        val c = try {
-            (URL(base + path).openConnection() as HttpURLConnection)
-        } catch (e: Exception) {
-            throw AccountError.Failed
-        }
+/** Tek HTTPS isteği (çerez, önbellek ve yönlendirme yok); bağlantı kurulamazsa `CloudError.Offline` */
+object CloudNetwork {
+    suspend fun send(r: CloudRequest): CloudResponse = withContext(Dispatchers.IO) {
         try {
-            c.requestMethod = method
-            c.connectTimeout = 20_000
-            c.readTimeout = 20_000
-            c.useCaches = false
-            c.instanceFollowRedirects = false
-            if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
-            if (body != null) {
-                c.doOutput = true
-                c.setRequestProperty("Content-Type", "application/json")
-                c.outputStream.use { it.write(body.serialized.toByteArray(Charsets.UTF_8)) }
+            val c = URL(r.url).openConnection() as HttpURLConnection
+            try {
+                c.requestMethod = r.method
+                c.connectTimeout = 20_000
+                c.readTimeout = 20_000
+                c.useCaches = false
+                c.instanceFollowRedirects = false
+                for ((k, v) in r.headers) c.setRequestProperty(k, v)
+                r.body?.let { body ->
+                    c.doOutput = true
+                    c.outputStream.use { it.write(body) }
+                }
+                val status = c.responseCode
+                CloudResponse(status, (if (status < 400) c.inputStream else c.errorStream)?.use { it.readBytes() } ?: ByteArray(0))
+            } finally {
+                c.disconnect()
             }
-            val status = c.responseCode
-            val text = (if (status < 400) c.inputStream else c.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
-            val json = JSON.parseOrNull(text) ?: JSON.Null
-            when {
-                status in 200..299 -> json
-                status == 401 || status == 403 -> throw AccountError.Unauthorized
-                status == 409 -> throw AccountError.Conflict(json)
-                status >= 500 -> throw AccountError.Offline
-                else -> throw AccountError.Failed
-            }
-        } catch (e: AccountError) {
-            throw e
-        } catch (e: Exception) {
-            throw AccountError.Offline
-        } finally {
-            c.disconnect()
+        } catch (e: IOException) {
+            throw CloudError.Offline()
         }
     }
 }
 
+/** Eski sunucuya istek (geçiş): belge okunur ya da hesap silinir; gövde gönderilmez */
+class AccountServer(private val base: String, private val http: CloudHTTP) {
+    suspend fun send(method: String, path: String, token: String): JSON {
+        val r = http(CloudRequest(method, base + path, mapOf("Authorization" to "Bearer $token")))
+        return when (r.status) {
+            in 200..299 -> JSON.parseOrNull(r.body.toString(Charsets.UTF_8)) ?: JSON.Null
+            401, 403 -> throw AccountError.Unauthorized
+            404 -> throw AccountError.Missing
+            else -> throw if (r.status >= 500) AccountError.Offline else AccountError.Failed
+        }
+    }
+}
+
+// MARK: Google
+/** Google'ın uygulamadaki yüzü (testte sahte) */
+interface GoogleGate : AccessTokens {
+    /** Hesap seçme penceresi ve Drive izni; dönüşte ilk ad (öneri). İzin verilmezse `CloudError.Denied`. */
+    suspend fun signIn(activity: Context): String?
+    /** Çıkış ya da silme: seçili Google hesabı unutulur */
+    suspend fun forget()
+}
+
+/**
+ * Drive izni ve erişim belirteci. Belirteç yalnız bellekte; Google Play hizmetleri yeniler. Hangi Google hesabı olduğu
+ * telefona yazılmaz: Play hizmetleri uygulama için son izin verilen hesabı kullanır.
+ */
+class GoogleDrive(context: Context) : GoogleGate {
+    private val context = context.applicationContext
+    private var access: String? = null
+
+    private fun request(email: String?) = AuthorizationRequest.builder()
+        .setRequestedScopes(listOf(Scope(DriveStore.scope)))
+        .apply { if (email != null) setAccount(Account(email, "com.google")) }
+        .build()
+
+    override suspend fun signIn(activity: Context): String? {
+        val c = GoogleSignIn.run(activity, AccountConfig.googleWebClientId ?: throw AccountError.Failed)
+        val client = Identity.getAuthorizationClient(activity)
+        val first = google("izin") { client.authorize(request(c.email)).await() }
+        val pending = first.pendingIntent
+        access = granted(
+            if (!first.hasResolution() || pending == null) first else {
+                val data = launch(activity, ActivityResultContracts.StartIntentSenderForResult(), IntentSenderRequest.Builder(pending.intentSender).build())
+                google("izin") { client.getAuthorizationResultFromIntent(data) }
+            },
+        )
+        return AccountName.suggestion(c.givenName)
+    }
+
+    override suspend fun accessToken(fresh: Boolean): String {
+        val old = access
+        if (old != null && !fresh) return old
+        if (old != null) withContext(Dispatchers.IO) { runCatching { GoogleAuthUtil.clearToken(context, old) } }
+        access = null
+        return granted(google("belirtec") { Identity.getAuthorizationClient(context).authorize(request(null)).await() }).also { access = it }
+    }
+
+    override suspend fun forget() {
+        access = null
+        runCatching { Identity.getSignInClient(context).signOut().await() }
+    }
+
+    /** İzin penceresi gerekiyorsa ya da Drive satırı işaretlenmediyse izin yok demektir */
+    private fun granted(r: AuthorizationResult): String {
+        val t = r.accessToken
+        if (r.hasResolution() || t == null || DriveStore.scope !in r.grantedScopes) throw CloudError.Denied()
+        return t
+    }
+
+    /** Google Play hizmetlerinin hataları: pencere kapatıldı / izin yok → izin verilmedi; bağlantı ve geçici → çevrimdışı */
+    private inline fun <T> google(step: String, f: () -> T): T = try {
+        f()
+    } catch (e: ApiException) {
+        GoogleSignIn.lastCode = "$step-${e.statusCode}"
+        throw when (e.statusCode) {
+            CommonStatusCodes.CANCELED, CommonStatusCodes.SIGN_IN_REQUIRED, CommonStatusCodes.RESOLUTION_REQUIRED -> CloudError.Denied()
+            CommonStatusCodes.DEVELOPER_ERROR -> CloudError.Failed()
+            else -> CloudError.Offline()
+        }
+    }
+}
+
+private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { k ->
+    addOnCompleteListener { t ->
+        val e = t.exception
+        if (!k.isActive) return@addOnCompleteListener
+        if (e != null) k.resumeWithException(e) else if (t.isCanceled) k.cancel() else k.resume(t.result)
+    }
+}
+
+/** Google'ın bir penceresini açar, kapanınca dönen veriyi verir */
+private suspend fun <I> launch(context: Context, contract: ActivityResultContract<I, ActivityResult>, input: I): Intent? {
+    val activity = context.componentActivity() ?: throw AccountError.Failed
+    return suspendCancellableCoroutine { k ->
+        lateinit var launcher: ActivityResultLauncher<I>
+        launcher = activity.activityResultRegistry.register("solvato_google_" + System.nanoTime(), contract) {
+            launcher.unregister()
+            if (k.isActive) k.resume(it.data)
+        }
+        k.invokeOnCancellation { launcher.unregister() }
+        launcher.launch(input)
+    }
+}
+
+private tailrec fun Context.componentActivity(): ComponentActivity? = when (this) {
+    is ComponentActivity -> this
+    is ContextWrapper -> baseContext.componentActivity()
+    else -> null
+}
+
 // MARK: Google ile giriş
-/** Google'ın hesap seçme penceresi (Credential Manager); dönüşte kimlik belgesi (sunucu doğrular) ve ilk ad (öneri) */
+/** Google'ın hesap seçme penceresi (Credential Manager); dönüşte ilk ad (öneri) ve Drive izninin isteneceği hesap */
 object GoogleSignIn {
-    data class Credential(val idToken: String, val givenName: String?)
+    /** `email` yalnız bellekte, izin penceresi aynı hesapla açılsın diye; hiçbir yere yazılmaz ve gönderilmez */
+    class Credential(val givenName: String?, val email: String?)
 
     /** Son hatanın kısa kodu ("Giriş yapılamadı (kod: …)"): Credential Manager hata türü ve Google'ın [sayı] kodu */
     var lastCode: String? = null
@@ -181,7 +308,7 @@ object GoogleSignIn {
             lastCode = "belge"
             throw AccountError.Failed
         }
-        return Credential(g.idToken, g.givenName)
+        return Credential(g.givenName, g.id)
     }
 
     /**
@@ -196,17 +323,8 @@ object GoogleSignIn {
             .requestProfile()
             .build()
         val client = LegacyGoogleSignIn.getClient(activity, options)
-        suspendCancellableCoroutine { k -> client.signOut().addOnCompleteListener { if (k.isActive) k.resume(Unit) } }
-        val data = suspendCancellableCoroutine { k ->
-            val key = "solvato_google_giris_" + System.nanoTime()
-            lateinit var launcher: androidx.activity.result.ActivityResultLauncher<android.content.Intent>
-            launcher = activity.activityResultRegistry.register(key, ActivityResultContracts.StartActivityForResult()) {
-                launcher.unregister()
-                if (k.isActive) k.resume(it.data)
-            }
-            k.invokeOnCancellation { launcher.unregister() }
-            launcher.launch(client.signInIntent)
-        }
+        runCatching { client.signOut().await() }
+        val data = launch(activity, ActivityResultContracts.StartActivityForResult(), client.signInIntent)
         val account = try {
             LegacyGoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
         } catch (e: ApiException) {
@@ -216,17 +334,10 @@ object GoogleSignIn {
             lastCode = "eski-${e.statusCode}"
             throw AccountError.Failed
         }
-        val token = account?.idToken
-        if (token.isNullOrBlank()) {
+        if (account == null) {
             lastCode = "eski-belge"
             throw AccountError.Failed
         }
-        return Credential(token, account.givenName)
-    }
-
-    private tailrec fun Context.componentActivity(): ComponentActivity? = when (this) {
-        is ComponentActivity -> this
-        is ContextWrapper -> baseContext.componentActivity()
-        else -> null
+        return Credential(account.givenName, account.email)
     }
 }

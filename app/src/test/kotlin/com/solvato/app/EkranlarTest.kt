@@ -7,7 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.SemanticsMatcher
+import android.content.Context
 import com.solvato.app.account.AccountService
+import com.solvato.app.account.GoogleGate
 import com.solvato.app.account.LocalAccount
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
@@ -26,6 +28,9 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.solvato.app.design.AppTypeSize
 import com.solvato.app.design.SolvatoTheme
 import com.solvato.app.design.TypeSizeLimit
+import com.solvato.core.AccountProvider
+import com.solvato.core.AccountRecord
+import com.solvato.core.CloudError
 import com.solvato.core.AppModel
 import com.solvato.core.AppView
 import com.solvato.core.FilterCategory
@@ -41,6 +46,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -225,12 +232,20 @@ abstract class EkranTest {
      */
     private fun stepsShot(
         name: String, scenarioName: String, mode: ThemeMode, taps: List<String>, settle: Int = 20, account: Boolean = false,
+        record: AccountRecord? = null,
     ) {
         AudioOutput.disabled = true
+        // Testte e-posta uygulaması yok: "Bize yaz" adresin yazdığı ekranı açar
+        shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true)
         val m = scenario(scenarioName)
         val state = ModelState(m)
         // Hesap açık (karşılama, Ayarlar › Hesap): oturumsuz servis, ağa hiç gitmez
-        val acc = if (account) AccountService(null, enabled = true) else null
+        val acc = if (account) AccountService(null, if (record?.cloud == false) noDrive else null, enabled = true) else null
+        // Hesaplı görünüm: kayıt telefonda, eşitleme yok
+        if (record != null) {
+            m.persistence.save(record)
+            acc?.attach(m)
+        }
         rule.mainClock.autoAdvance = false
         rule.setContent {
             CompositionLocalProvider(LocalModelState provides state, LocalAccount provides acc) {
@@ -392,10 +407,6 @@ abstract class EkranTest {
     private val toContact = toSettings + six + listOf("Yardım ve destek", "Bize yaz")
     @Test fun bizeYaz() = both("bize-yaz", "gizlilik", toContact)
     @Test fun bizeYazAcik() = stepsShot("bize-yaz", "gizlilik", ThemeMode.light, toContact)
-    @Test fun bizeYazDolu() = both(
-        "bize-yaz-dolu", "gizlilik",
-        toContact + listOf("=Mesaj", "⌨Kulak sorularında ses bazen geç geliyor.", "=Cevap istersen e-postan (isteğe bağlı)", "⌨veli"),
-    )
     @Test fun yardimAcik() = both("yardim-acik", "gizlilik", toSettings + six + listOf("Yardım ve destek", "Seviyem nasıl yükselir?"))
 
     // MARK: İlerleme (iOS testIlerleme)
@@ -478,6 +489,20 @@ abstract class EkranTest {
     @Test fun karsilamaMisafir() = welcome("karsilama-misafir", ThemeMode.dark, listOf("Misafir olarak devam et"))
     @Test fun karsilamaMisafirGeri() = welcome("karsilama-misafir-geri", ThemeMode.dark, listOf("Misafir olarak devam et", "⟵"))
     @Test fun ayarlarHesap() = stepsShot("ayarlar-hesap", "profil", ThemeMode.dark, toSettings, account = true)
+    @Test fun ayarlarHesapli() =
+        stepsShot("ayarlar-hesapli", "profil", ThemeMode.dark, toSettings, account = true, record = AccountRecord(AccountProvider.google))
+    @Test fun hesapSil() = stepsShot(
+        "hesap-sil", "profil", ThemeMode.light, toSettings + "Hesabı sil", account = true, record = AccountRecord(AccountProvider.google),
+    )
+    /** Eski sürümün hesabı: ilerlemenin Drive'a taşınması için izin sorusu */
+    @Test fun hesapTasima() = stepsShot(
+        "hesap-tasima", "profil", ThemeMode.dark, emptyList(), account = true, record = AccountRecord(AccountProvider.google, cloud = false),
+    )
+    private val noDrive = object : GoogleGate {
+        override suspend fun signIn(activity: Context): String? = null
+        override suspend fun accessToken(fresh: Boolean): String = throw CloudError.Denied()
+        override suspend fun forget() = Unit
+    }
     @Test fun hesapAc() = stepsShot("hesap-ac", "profil", ThemeMode.dark, toSettings + "Hesap aç", account = true)
     @Test fun hesapAcAcik() = stepsShot("hesap-ac", "profil", ThemeMode.light, toSettings + "Hesap aç", account = true)
 

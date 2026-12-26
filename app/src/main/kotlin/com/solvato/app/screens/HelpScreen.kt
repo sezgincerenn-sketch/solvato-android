@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.solvato.app.MailOpener
 import com.solvato.app.design.AppText
 import com.solvato.app.design.color
 import com.solvato.app.design.lineHeight
@@ -57,6 +59,7 @@ import com.solvato.core.ThemeColor
 @Composable
 fun HelpScreen(model: AppModel) {
     observedModel()
+    val context = LocalContext.current
     val open = remember { mutableStateListOf<Int>() }
     Column(
         Modifier.fillMaxSize()
@@ -72,13 +75,15 @@ fun HelpScreen(model: AppModel) {
                 }
             }
         }
-        // Bize yaz: kısa not ve formu açan düğme
+        // Bize yaz: kısa not ve e-posta uygulamasını açan düğme (yoksa adres ekranı)
         Column(
             Modifier.padding(top = Space.s6.dp, start = Space.s1.dp, end = Space.s1.dp),
             verticalArrangement = Arrangement.spacedBy(Space.s3.dp),
         ) {
             Text(HelpContent.contactNote, style = AppText.ui(FontSize.sm), color = ThemeColor.textMuted.color)
-            AppButton(HelpContent.contactTitle, block = true) { model.go(AppView.contact) }
+            AppButton(HelpContent.contactTitle, block = true) {
+                if (!MailOpener.open(context)) model.go(AppView.contact)
+            }
         }
     }
 }

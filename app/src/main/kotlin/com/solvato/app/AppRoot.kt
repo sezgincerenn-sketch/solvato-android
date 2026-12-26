@@ -51,7 +51,9 @@ import com.solvato.app.screens.DailyGameScreen
 import com.solvato.app.screens.GameResultScreen
 import com.solvato.app.screens.GamesListScreen
 import com.solvato.app.screens.LessonScreen
+import com.solvato.app.account.LocalAccount
 import com.solvato.app.screens.ContactScreen
+import com.solvato.app.ui.ConfirmDialog
 import com.solvato.app.screens.RhythmTapScreen
 import com.solvato.app.screens.StudyScreen
 import com.solvato.app.screens.CelebrationView
@@ -83,6 +85,7 @@ import com.solvato.app.ui.TabMetrics
 import com.solvato.app.ui.TabletColumn
 import com.solvato.app.ui.TopTabs
 import com.solvato.app.ui.isTablet
+import com.solvato.core.AccountText
 import com.solvato.core.AppModel
 import com.solvato.core.AppView
 import com.solvato.core.Appearance
@@ -163,6 +166,7 @@ fun AppRoot() {
 
     // Güncellemeyle gelen kullanıcıya kullanım verisi bildirimi: Ana sayfada, ipuçları bittikten sonra, bir kez
     val analytics = LocalAnalytics.current
+    val account = LocalAccount.current
     val announcer = rememberAnnouncer()
     val noticeReady = analytics?.needsNotice == true && v == AppView.home && !model.overlayOpen && model.settings.coachDone
     LaunchedEffect(noticeReady) { if (noticeReady) analytics?.showNotice(announcer::post) }
@@ -212,6 +216,14 @@ fun AppRoot() {
                 OnboardingScreen(model) { model.finishOnboarding(it) }
             }
             if (model.showSplash) SplashScreen { model.showSplash = false }
+            // Eski sürümden gelen hesap: ilerleme kullanıcının Drive'ına taşınır, bir kez izin istenir
+            if (account?.askMove == true && !model.showSplash) {
+                ConfirmDialog(
+                    AccountText.movePrompt, "", pane = AccountText.movePrompt,
+                    primary = AccountText.moveAllow, onPrimary = { account.allowMove(widgetContext) },
+                    secondary = AccountText.cancel, onSecondary = account::refuseMove, onBack = account::refuseMove,
+                )
+            }
             analytics?.let { ToastView(it.toast, multiline = true) }
         }
     }
@@ -341,6 +353,6 @@ private fun Screen(model: AppModel, v: AppView) {
         AppView.gameDaily -> TabletColumn { DailyGameScreen(model) }
         AppView.gameChallenge -> TabletColumn { ChallengeGameScreen(model) }
         AppView.gameresult -> TabletColumn { GameResultScreen(model) }
-        AppView.contact -> TabletColumn { ContactScreen(model) }
+        AppView.contact -> TabletColumn { ContactScreen() }
     }
 }

@@ -72,12 +72,13 @@ npx prettier --write README.md               # dokümanları biçimle
   `app/src/test/resources/senaryolar.json`, `app/src/main/res/font/`) **elle düzenlenmez**; betik onları iOS'takiyle
   eşitler ve oraya konan başka dosyayı siler.
 - `core` ayrı bir Gradle yapısı (`includeBuild`); uygulama onu `com.solvato:core` olarak kullanır.
-- Ağ isteği yalnız kendi sunucumuza ve yalnız üç yerden (hesap, kullanım verisi, Bize yaz). Başka bir şey gönderen
+- Ağ isteği yalnız Google'a (giriş, kullanıcının kendi Drive'ı) ve kendi sunucumuza (kimliksiz sayımlar, 60 günlük geçiş).
+  **Sunucumuza kişisel veri gitmez** (`solvato-ios` `docs/ozellikler/veri-kullanici-hesabinda.md`). Başka bir şey gönderen
   özellik için önce Ceren'e sor.
 - Reklam kimliği (AD_ID) izni manifestten bilerek kaldırılıyor; geri ekleme.
 
 ## Ürün ilkeleri (kısa)
 
 - Uygulama **öğretmenle birlikte** kullanılan bir pratik aracı; dersin yerini almaz.
-- Yayında **reklam yok**. Hesap isteğe bağlı (Misafir ya da Google); veri iOS'takiyle aynı.
+- Yayında **reklam yok**. Hesap isteğe bağlı (Misafir ya da Google); ilerleme kullanıcının kendi Drive'ında.
 - Solfie (maskot) az görünür: tanıtım, tur sonucu, kutlama.

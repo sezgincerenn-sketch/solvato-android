@@ -5,6 +5,7 @@ package com.solvato.app
 
 import android.app.Application
 import com.solvato.app.account.AccountService
+import com.solvato.app.account.GoogleDrive
 import com.solvato.app.account.SessionStore
 import com.solvato.core.AppModel
 import com.solvato.core.FileStore
@@ -18,5 +19,5 @@ class SolvatoApplication : Application() {
     val analytics: AnalyticsService by lazy { AnalyticsService(this).also { it.attach(state.model) } }
     /** Süreç yeni başladı: etkinliğin saklanan ekran durumu (AppRestore) yalnız bu durumda uygulanır */
     var freshProcess = true
-    val account: AccountService by lazy { AccountService(SessionStore(this)).also { it.attach(state.model) } }
+    val account: AccountService by lazy { AccountService(SessionStore(this), GoogleDrive(this)).also { it.attach(state.model) } }
 }

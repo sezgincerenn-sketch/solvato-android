@@ -284,8 +284,9 @@ fun ExitConfirm(
 ) = ConfirmDialog(title, text, pane = "Turdan çık", primary = "Devam et", onPrimary = onStay, secondary = "Çık", onSecondary = onExit)
 
 /**
- * Ortadaki küçük pencere: başlık, metin, solda ana düğme (mor), sağda ikinci düğme. Sistem geri tuşu `onBack`
- * (verilmezse ana düğme). Turdan çıkış onayı ve tur sonundaki "Puan ver" penceresi (puan-ver.md).
+ * Ortadaki küçük pencere: başlık, metin (boşsa yalnız başlık), solda ana düğme (mor), sağda ikinci düğme. Sistem geri tuşu `onBack`
+ * (verilmezse ana düğme). Turdan çıkış onayı ve tur sonundaki "Puan ver" penceresi (puan-ver.md),
+ * hesapta Drive izni (veri-kullanici-hesabinda.md).
  */
 @Composable
 fun ConfirmDialog(
@@ -317,16 +318,18 @@ fun ConfirmDialog(
         ) {
             Text(
                 title,
-                Modifier.padding(bottom = Space.s1_5.dp),
+                Modifier.padding(bottom = if (text.isEmpty()) Space.s4.dp else Space.s1_5.dp),
                 style = AppText.ui(FontSize.md, FontWeight.bold),
                 color = ThemeColor.text.color,
             )
-            Text(
-                text,
-                Modifier.padding(bottom = Space.s4.dp),
-                style = AppText.ui(FontSize.sm).lineHeight(1.5),
-                color = ThemeColor.textMuted.color,
-            )
+            if (text.isNotEmpty()) {
+                Text(
+                    text,
+                    Modifier.padding(bottom = Space.s4.dp),
+                    style = AppText.ui(FontSize.sm).lineHeight(1.5),
+                    color = ThemeColor.textMuted.color,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s2_5.dp)) {
                 Text(
                     primary,

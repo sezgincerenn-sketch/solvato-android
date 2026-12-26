@@ -54,6 +54,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.solvato.app.R
 import com.solvato.app.design.AppText
 import com.solvato.app.design.color
@@ -65,6 +67,7 @@ import com.solvato.app.screens.PrivacySheet
 import com.solvato.app.ui.AppButton
 import com.solvato.app.ui.ButtonSize
 import com.solvato.app.ui.ButtonVariant
+import com.solvato.app.ui.ConfirmDialog
 import com.solvato.app.ui.Hairline
 import com.solvato.app.ui.LinkRow
 import com.solvato.app.ui.LogoMark
@@ -112,6 +115,7 @@ fun AccountChoice(
     var pending by remember { mutableStateOf<AccountService.Pending?>(null) }
     var tooYoung by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var driveDenied by remember { mutableStateOf(false) }
     val currentYear = remember { LocalDate.now().year }
     var year by remember { mutableStateOf(currentYear) }
     var showPrivacy by remember { mutableStateOf(false) }
@@ -124,6 +128,7 @@ fun AccountChoice(
                 is AccountService.Outcome.NeedsAge -> pending = out.pending
                 // Aynı sayfada kalınır, mesaj yok
                 AccountService.Outcome.Cancelled -> Unit
+                AccountService.Outcome.DriveDenied -> driveDenied = true
                 AccountService.Outcome.Offline -> message = AccountText.offline
                 AccountService.Outcome.Failed -> message = AccountText.failed(account.lastErrorCode)
             }
@@ -132,7 +137,7 @@ fun AccountChoice(
 
     fun confirmAge() {
         val p = pending ?: return
-        // Doğum yılı yalnız burada kontrol edilir; 13 yaş altında sunucuya hiçbir şey gitmez
+        // Doğum yılı yalnız burada kontrol edilir; 13 yaş altında Drive'a hiçbir şey yazılmaz
         if (!AccountAge.isOldEnough(year, currentYear)) {
             tooYoung = true
             return
@@ -141,7 +146,6 @@ fun AccountChoice(
         scope.launch {
             when (val out = account.create(p)) {
                 AccountService.Outcome.Created, AccountService.Outcome.SignedIn -> onDone(out)
-                AccountService.Outcome.Offline -> message = AccountText.offline
                 else -> message = AccountText.failed
             }
         }
@@ -160,6 +164,19 @@ fun AccountChoice(
             Box(Modifier.fillMaxSize().plainClick(enabled = true) {}, contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = ThemeColor.textMuted.color)
             }
+        }
+    }
+    if (driveDenied) {
+        Dialog({ driveDenied = false }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            ConfirmDialog(
+                AccountText.driveDenied, "", pane = AccountText.driveDenied,
+                primary = AccountText.retry,
+                onPrimary = {
+                    driveDenied = false
+                    run()
+                },
+                secondary = AccountText.cancel, onSecondary = { driveDenied = false }, onBack = { driveDenied = false },
+            )
         }
     }
     if (showPrivacy) PrivacySheet(model) { showPrivacy = false }
@@ -379,8 +396,8 @@ fun AccountPage(model: AppModel, account: AccountService, onClose: () -> Unit) {
 }
 
 /**
- * Ayarlar › Hesap (Diğer'in üstünde): Misafire "Hesap aç"; hesaplıya giriş türü ve eşitleme durumu, Çıkış yap ve
- * Hesabı sil (onaylı). Onaylar satırın altında açılır (Ayarlar'daki sıfırlama onayı gibi).
+ * Ayarlar › Hesap (Diğer'in üstünde): Misafire "Hesap aç"; hesaplıya giriş türü, eşitleme durumu ve ilerlemenin nerede
+ * saklandığı, Çıkış yap ve Hesabı sil (onaylı). Onaylar satırın altında açılır (Ayarlar'daki sıfırlama onayı gibi).
  */
 @Composable
 fun SettingsAccountGroup(account: AccountService, onOpen: () -> Unit) {
@@ -390,11 +407,15 @@ fun SettingsAccountGroup(account: AccountService, onOpen: () -> Unit) {
     SettingsGroup(AccountText.settingsGroup) {
         val r = account.record
         if (r != null) {
-            Text(
-                AccountText.statusLine(r.provider, account.status),
-                Modifier.fillMaxWidth().padding(horizontal = Space.s3_5.dp, vertical = Space.s3.dp),
-                style = AppText.ui(FontSize.md), color = ThemeColor.textSecondary.color,
-            )
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = Space.s3_5.dp, vertical = Space.s3.dp).semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.spacedBy(Space.s1.dp),
+            ) {
+                Text(AccountText.statusLine(r.provider, account.status), style = AppText.ui(FontSize.md), color = ThemeColor.textSecondary.color)
+                for (sub in listOfNotNull(AccountText.storage(r.provider), account.problem)) {
+                    Text(sub, style = AppText.ui(FontSize.sm), color = ThemeColor.textMuted.color)
+                }
+            }
             SettingsDivider()
             LinkRow(AccountText.signOut) { confirm = AccountText.signOut }
             SettingsDivider()
@@ -418,11 +439,7 @@ fun SettingsAccountGroup(account: AccountService, onOpen: () -> Unit) {
         ) {
             confirm = null
             scope.launch {
-                error = if (signOut) {
-                    if (account.signOut()) null else AccountText.signOutOffline
-                } else {
-                    if (account.deleteAccount()) null else AccountText.deleteFailed
-                }
+                error = if (signOut) account.signOut() else account.deleteAccount()
             }
         }
     }

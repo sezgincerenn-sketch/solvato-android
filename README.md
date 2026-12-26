@@ -47,18 +47,20 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
   saat seçicisiyle, 24 saat — `SettingsDivider`), `Solfie`, `ScoreRing`, `Badges`, `Coachmark`, `Logo`, `GoalBar`.
 - `screens/`: `SplashScreen` (açılış animasyonu), `OnboardingScreen` (tanıtım; sistem geri bir önceki adıma),
   `HomeScreen`, `QuizScreen`, `ResultScreen` (+ kutlama, "Puan ver" penceresi: `ui/Shell.kt` `ConfirmDialog`, kural `core` `ReviewAsk`), `LegalScreen` (Gizlilik, Lisanslar); A4: `ProfileScreen`,
-  `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`, `StudyScreen` (Öğren + `LessonScreen`), `ContactScreen` (Bize yaz),
+  `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`, `StudyScreen` (Öğren + `LessonScreen`), `ContactScreen` (Bize yaz, e-posta uygulaması yoksa adres; varsa `MailOpener.kt` açar),
   `GamesScreen` (Oyunlar, Günün meydan okuması, Arkadaşına meydan oku, oyun sonucu), `ChordQuizScreen` (akor turu),
   `ChordDuelScreen` (akor düellosu; oyunda üst çubuk `NavBarState` ile gizli), `RhythmTapScreen` (Ritmi Tut);
   `screens/lessons/` dersler (notalar, ezber, diyez-bemol, ritim, akorlar, terimler; `CityRhythmLesson` Şehirlerle
   ritim ve `CircleOfFifthsLesson` Beşliler çemberi, veri ve akış `core` `CityRhythm`, `CityRhythmSession`,
   `CircleOfFifths`, porte `Staves.keyScale`; sayma ışıkları `ui/BeatCountLights`, Ritmi Tut da kullanır). Ortak: `Chip`, `SegmentTrack`,
   `ChoiceRow` / `LinkRow` / `SettingsGroup` (alt sayfada seçim), `CodeField`, `panel` / `labeledClick` (`ui/Panel.kt`).
-  `account/` (A5): `AccountService` (giriş, hesap açma, çıkış, silme, eşitleme; `LocalAccount`), `AccountNetwork`
-  (Keystore'la şifreli oturum anahtarı, sunucu istekleri, Credential Manager ile Google girişi), `AccountViews`
-  (karşılama, Hesap aç, yaş, Ayarlar › Hesap). Hesap açık (`AccountConfig.googleWebClientId`, 11 Aralık).
-  `AnalyticsService.kt`: kullanım verisi (sıra, toplu gönderim, anahtar, güncelleme bildirimi; `LocalAnalytics`).
-  Ağ isteği yalnız kendi sunucumuza ve yalnız bu üç yerden.
+  `account/`: ilerleme kullanıcının kendi Google Drive'ında (`solvato-ios` `docs/ozellikler/veri-kullanici-hesabinda.md`).
+  `AccountService` (giriş, hesap açma, çıkış, silme, eşitleme, eski sunucu hesabından geçiş; `LocalAccount`),
+  `AccountNetwork` (Credential Manager ile hesap seçimi, Drive izni `AuthorizationClient`, HTTPS istekleri; eski oturum anahtarı
+  yalnız geçiş bitene kadar), `AccountViews` (karşılama, Hesap aç, yaş, Ayarlar › Hesap). Kurallar `core` `CloudSync`,
+  `DriveStore`. Baştan sona akış testi `HesapAkisiTest`. `AnalyticsService.kt`: kimliksiz sayımlar (sıra, toplu gönderim,
+  anahtar, güncelleme bildirimi; `LocalAnalytics`). Ağ isteği yalnız Google'a ve kendi sunucumuza (sayımlar, geçiş), yalnız
+  bu iki yerden.
 - `Reminder.kt`: günlük hatırlatma bildirimi (AlarmManager; alarm çalınca ertesi güne yeniden kurulur, telefon yeniden
   başlayınca ve saat değişince de). Android 13+'ta izin hatırlatıcı açılırken sorulur (`rememberReminderEnabler`:
   Ayarlar, tanıtımın Ayarların adımı, tur sonundaki "Serini koru"); verilmezse anahtar kapalı kalır, not dokununca

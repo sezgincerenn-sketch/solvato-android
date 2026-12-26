@@ -1,4 +1,4 @@
-// Anonim kullanım analitiği servisi (iOS Analytics/AnalyticsService.swift + AnalyticsNetwork.swift; analitik.md):
+// Kimliksiz kullanım sayımları servisi (iOS Analytics/AnalyticsService.swift + AnalyticsNetwork.swift; analitik.md):
 // AppModel'in olaylarını telefondaki sıraya yazar, uygulama açılınca, öne gelince ve arka plana geçerken toplu gönderir,
 // anahtarı açıp kapatır, güncellemeyle gelen kullanıcıya Ana sayfada bir kez bildirim gösterir. Kurallar core
 // AnalyticsState'te. Uygulama nesnesi kurar, ekranlar LocalAnalytics'ten okur (tanıtımdaki Gizlilik kartı, Ayarlar ›
@@ -18,13 +18,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.solvato.app.ui.ToastModel
 import com.solvato.core.AnalyticsConfig
-import com.solvato.core.AnalyticsContext
 import com.solvato.core.AnalyticsEvent
+import com.solvato.core.AnalyticsProfile
 import com.solvato.core.AnalyticsState
 import com.solvato.core.AnalyticsText
 import com.solvato.core.AppModel
 import com.solvato.core.DeviceForm
 import com.solvato.core.JSON
+import com.solvato.core.startAnalytics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,7 +33,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
-import java.time.Instant
 import java.util.Locale
 
 val LocalAnalytics = staticCompositionLocalOf<AnalyticsService?> { null }
@@ -54,23 +54,19 @@ class AnalyticsService(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val tablet: Boolean get() = context.resources.configuration.smallestScreenWidthDp >= 600
-    private val analyticsContext: AnalyticsContext
-        get() {
-            val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
-            return AnalyticsContext(version, if (tablet) DeviceForm.tablet else DeviceForm.phone)
-        }
+    private val form: DeviceForm get() = if (tablet) DeviceForm.tablet else DeviceForm.phone
+    private fun today(m: AppModel): String = m.now.let { it.clock.dayKey(it.date) }
 
     /**
-     * Uygulama açıldı: kayıt okunur (yoksa ilk kez: tanıtımı bitirmiş kullanıcı bildirim görecek), `open` olayı sıraya
-     * girer ve bekleyenler gönderilir
+     * Uygulama açıldı: kayıt okunur (yoksa ilk kez: tanıtımı bitirmiş kullanıcı bildirim görecek), günlük
+     * sayımlar sıraya girer ve bekleyenler gönderilir
      */
     fun attach(m: AppModel) {
         if (model != null) return
         model = m
         if (!live) return
-        val loaded = m.persistence.loadAnalytics()
-        state = loaded ?: AnalyticsState.initial(m.settings.onboarded)
-        if (loaded == null) save()
+        state = m.startAnalytics()
+        save()
         enabled = state.enabled
         needsNotice = state.needsNotice
         m.onTrack = { e -> record(e) }
@@ -82,25 +78,27 @@ class AnalyticsService(private val context: Context) {
         val model = model ?: return
         if (!live) return
         val am = context.getSystemService(AccessibilityManager::class.java)
-        record(
-            AnalyticsEvent.Open(
-                os = Build.VERSION.RELEASE ?: "",
+        state.opened(
+            model.now,
+            AnalyticsProfile(
+                xp = model.stats.totalPoints,
+                app = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "",
+                os = "android-" + (Build.VERSION.RELEASE ?: ""),
                 theme = model.themeMode,
                 // Android'in yazı boyutu varsayılandan büyük (iOS: .large üstü)
                 largeText = context.resources.configuration.fontScale > 1.0f,
-                screenReader = am?.isEnabled == true && am.isTouchExplorationEnabled,
+                voiceOver = am?.isEnabled == true && am.isTouchExplorationEnabled,
                 turkish = Locale.getDefault().language == "tr",
-                xp = model.stats.totalPoints,
             ),
         )
+        save()
         flush()
     }
 
     private fun record(e: AnalyticsEvent) {
         val model = model ?: return
         if (!live) return
-        val now = model.now
-        state.record(e, Instant.now(), now.clock.dayKey(now.date), analyticsContext)
+        state.record(e, today(model))
         if (e is AnalyticsEvent.OnboardingEndEvent) {
             state.onboardingFinished(e.end)
             needsNotice = state.needsNotice
@@ -115,15 +113,16 @@ class AnalyticsService(private val context: Context) {
     }
 
     /**
-     * Tanıtımdaki kart ya da Ayarlar satırı. Kapatınca bekleyenler ve kimlik silinir; daha önce gönderime izin
+     * Tanıtımdaki kart ya da Ayarlar satırı. Kapatınca bekleyenler silinir; daha önce gönderime izin
      * verilmişse yalnız son olay (`analytics_off`) gider.
      */
     fun setSharing(on: Boolean) {
         enabled = on
-        if (!live) return
-        val last = state.setEnabled(on, Instant.now(), analyticsContext)
+        val model = model
+        if (!live || model == null) return
+        val last = state.setEnabled(on, today(model))
         save()
-        if (last != null) scope.launch { send(AnalyticsState.body(last)) }
+        if (last != null) scope.launch { send(AnalyticsState.body(last, form)) }
     }
 
     /** Güncellemeyle gelen kullanıcı Ana sayfaya geldi: bir kez kısa bildirim; ancak bundan sonra gönderilir */
@@ -146,10 +145,8 @@ class AnalyticsService(private val context: Context) {
             try {
                 while (true) {
                     val batch = state.batch ?: break
-                    val device = batch.firstOrNull()?.get("device")?.string ?: break
-                    val last = batch.lastOrNull()?.get("seq")?.int ?: break
-                    if (!send(AnalyticsState.body(batch))) break
-                    state.acknowledge(last, device)
+                    if (!send(AnalyticsState.body(batch.events, form))) break
+                    state.acknowledge(batch)
                     save()
                 }
             } finally {
@@ -185,4 +182,4 @@ private fun testLab(context: Context): Boolean =
 
 /** Ekranların kullandığı anahtar: servis yoksa (ekran testleri) kayıttan okunur, değiştirilince yalnız ekranda */
 fun AnalyticsService?.isEnabled(model: AppModel): Boolean =
-    this?.enabled ?: ((model.persistence.loadAnalytics() ?: AnalyticsState.initial(model.settings.onboarded)).enabled)
+    this?.enabled ?: (model.persistence.loadAnalytics()?.get("enabled")?.bool ?: true)
