@@ -222,6 +222,7 @@ fun AppRoot() {
                     AccountText.moveTitle, AccountText.moveBody, pane = AccountText.moveTitle,
                     primary = AccountText.moveContinue, onPrimary = { account.allowMove(widgetContext) },
                     secondary = AccountText.moveLater, onSecondary = account::postponeMove, onBack = account::postponeMove,
+                    primaryLast = true,
                 )
             }
             analytics?.let { ToastView(it.toast, multiline = true) }

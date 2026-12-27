@@ -284,8 +284,8 @@ fun ExitConfirm(
 ) = ConfirmDialog(title, text, pane = "Turdan çık", primary = "Devam et", onPrimary = onStay, secondary = "Çık", onSecondary = onExit)
 
 /**
- * Ortadaki küçük pencere: başlık, metin (boşsa yalnız başlık), solda ana düğme (mor), sağda ikinci düğme. Sistem geri tuşu `onBack`
- * (verilmezse ana düğme). Turdan çıkış onayı ve tur sonundaki "Puan ver" penceresi (puan-ver.md),
+ * Ortadaki küçük pencere: başlık, metin (boşsa yalnız başlık), solda ana düğme (mor), sağda ikinci düğme
+ * (`primaryLast`: ana düğme sağda, iOS uyarı penceresindeki gibi). Sistem geri tuşu `onBack` (verilmezse ana düğme). Turdan çıkış onayı ve tur sonundaki "Puan ver" penceresi (puan-ver.md),
  * hesapta Drive izni (veri-kullanici-hesabinda.md).
  */
 @Composable
@@ -298,6 +298,7 @@ fun ConfirmDialog(
     secondary: String,
     onSecondary: () -> Unit,
     onBack: () -> Unit = onPrimary,
+    primaryLast: Boolean = false,
 ) {
     BackHandler(onBack = onBack)
     Box(
@@ -330,14 +331,17 @@ fun ConfirmDialog(
                     color = ThemeColor.textMuted.color,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s2_5.dp)) {
+            val main = @Composable { m: Modifier ->
                 Text(
                     primary,
-                    Modifier.weight(1f).plainClick(onClick = onPrimary).cssGradient(BrandGradient.primaryFlat, btn).padding(Space.s3.dp),
+                    m.plainClick(onClick = onPrimary).cssGradient(BrandGradient.primaryFlat, btn).padding(Space.s3.dp),
                     style = AppText.ui(FontSize.sm, FontWeight.bold),
                     color = Brand.onPrimary.color,
                     textAlign = TextAlign.Center,
                 )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s2_5.dp)) {
+                if (!primaryLast) main(Modifier.weight(1f))
                 Text(
                     secondary,
                     Modifier.weight(1f).plainClick(onClick = onSecondary)
@@ -348,6 +352,7 @@ fun ConfirmDialog(
                     color = ThemeColor.textSecondary.color,
                     textAlign = TextAlign.Center,
                 )
+                if (primaryLast) main(Modifier.weight(1f))
             }
         }
     }
