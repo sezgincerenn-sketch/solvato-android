@@ -1,5 +1,5 @@
 // Ayarlar › Yardım ve destek (iOS Screens/HelpScreen.swift; kullanici-testi-revize.md madde 10): kısa sık sorulan sorular,
-// açılır-kapanır satırlar. En altta "Bize yaz": uygulama içindeki mesaj formunu açar (A5). Metinler core HelpContent'te.
+// açılır-kapanır satırlar. En altta "Bize yaz" (MailOpener), altında adres ve "Kopyala". Metinler core HelpContent'te.
 package com.solvato.app.screens
 
 import androidx.compose.animation.AnimatedVisibility
@@ -40,9 +40,11 @@ import com.solvato.app.design.lineHeight
 import com.solvato.app.observedModel
 import com.solvato.app.ui.AppButton
 import com.solvato.app.ui.AppCard
+import com.solvato.app.ui.ButtonVariant
 import com.solvato.app.ui.EaseOut
 import com.solvato.app.ui.SectionLabel
 import com.solvato.app.ui.SettingsDivider
+import com.solvato.app.ui.SupportAddress
 import com.solvato.app.ui.plainClick
 import com.solvato.app.ui.reduceMotion
 import com.solvato.app.ui.rememberMemoryScroll
@@ -75,7 +77,7 @@ fun HelpScreen(model: AppModel) {
                 }
             }
         }
-        // Bize yaz: kısa not ve e-posta uygulamasını açan düğme (yoksa adres ekranı)
+        // Bize yaz: kısa not ve e-posta uygulamasını açan düğme (yoksa adres ekranı); altında adres ve "Kopyala"
         Column(
             Modifier.padding(top = Space.s6.dp, start = Space.s1.dp, end = Space.s1.dp),
             verticalArrangement = Arrangement.spacedBy(Space.s3.dp),
@@ -84,6 +86,7 @@ fun HelpScreen(model: AppModel) {
             AppButton(HelpContent.contactTitle, block = true) {
                 if (!MailOpener.open(context)) model.go(AppView.contact)
             }
+            SupportAddress(Modifier.padding(top = Space.s1.dp), ButtonVariant.secondary)
         }
     }
 }

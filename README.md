@@ -47,7 +47,7 @@ değiştirilir**: `model.settings.x = …` nesneyi yerinde değiştirir, kayıt 
   saat seçicisiyle, 24 saat — `SettingsDivider`), `Solfie`, `ScoreRing`, `Badges`, `Coachmark`, `Logo`, `GoalBar`.
 - `screens/`: `SplashScreen` (açılış animasyonu), `OnboardingScreen` (tanıtım; sistem geri bir önceki adıma),
   `HomeScreen`, `QuizScreen`, `ResultScreen` (+ kutlama, "Puan ver" penceresi: `ui/Shell.kt` `ConfirmDialog`, kural `core` `ReviewAsk`), `LegalScreen` (Gizlilik, Lisanslar); A4: `ProfileScreen`,
-  `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`, `StudyScreen` (Öğren + `LessonScreen`), `ContactScreen` (Bize yaz, e-posta uygulaması yoksa adres; varsa `MailOpener.kt` açar),
+  `SettingsScreen` (+ `NotesSettingsScreen`, `NotesPicker`), `HelpScreen`, `TeacherScreen`, `ProgressScreen`, `StudyScreen` (Öğren + `LessonScreen`), `ContactScreen` (Bize yaz, e-posta uygulaması yoksa adres; varsa `MailOpener.kt` açar; adres ve "Kopyala" `ui/SupportAddress`, yardım sayfasında da),
   `GamesScreen` (Oyunlar, Günün meydan okuması, Arkadaşına meydan oku, oyun sonucu), `ChordQuizScreen` (akor turu),
   `ChordDuelScreen` (akor düellosu; oyunda üst çubuk `NavBarState` ile gizli), `RhythmTapScreen` (Ritmi Tut);
   `screens/lessons/` dersler (notalar, ezber, diyez-bemol, ritim, akorlar, terimler; `CityRhythmLesson` Şehirlerle
