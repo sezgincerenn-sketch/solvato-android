@@ -93,7 +93,8 @@ class ChallengeLinkTest {
         assertTrue(AppStoreLink.appended(daily.shareText, daily.shareLink).endsWith("\nhttps://solvato.solfado.workers.dev/g"))
 
         val compare = GameResultContent(GameContext.ChallengeGame(GameCategory.treble, 2, 1234, sample), answers, "", 0)
-        assertNull(compare.shareLink, "Sonucu gönder: bağlantı yok")
+        assertEquals("https://solvato.solfado.workers.dev/m/", compare.shareLink, "Sonucu gönder: rövanş bağlantısı")
+        assertEquals(ch(""), ChallengeLink.from(compare.shareLink!!), "Arkadaşına meydan oku ekranı boş açılır")
         assertEquals(AppStoreLink.appended("A"), AppStoreLink.appended("A", null))
         // WhatsApp: "https://" kalır, yoksa adres dokunulabilir olmuyor
         assertEquals(msg, AppStoreLink.forWhatsApp(msg))
@@ -112,6 +113,34 @@ class ChallengeLinkTest {
         assertNull(m.challengePrefill)
         m.back()
         assertEquals(AppView.gameChallenge, m.nav.current)
+    }
+
+    /** Aynı kod bir kez oynanır: bağlantıyla da elle de; yarıda bırakılan tur sayılmaz */
+    @Test fun challengePlayedOnce() {
+        val m = model()
+        val code = ChallengeCode.encode(sample)
+        fun results() = m.sessionQuestions.map { SessionResult(it, correct = true, timeMs = 1000) }
+        assertNull(m.acceptChallenge(code))
+        m.back()
+        assertEquals(AppModel.LinkOpen.startedChallenge, m.openChallengeLink(ch(code)), "yarıda bırakılan sayılmaz")
+        m.completeQuiz(results())
+        assertEquals(AppView.gameresult, m.nav.current)
+        assertEquals(AppModel.LinkOpen.alreadyPlayed, m.openChallengeLink(ch(code)))
+        assertEquals(AppView.gameChallenge, m.nav.current)
+        assertEquals(AppModel.ChallengePrefill(code, "Bu meydan okumayı zaten oynadın."), m.challengePrefill)
+        assertEquals(GameScreens.alreadyPlayed, m.acceptChallenge(code))
+        // Aynı sorular, başka sonuçla gelen kod da
+        val other = sample.copy(correct = if (sample.correct == 0) 1 else 0)
+        assertEquals(GameScreens.alreadyPlayed, m.acceptChallenge(ChallengeCode.encode(other)))
+        // Kendi hazırladığı kod
+        m.startNewChallenge(GameCategory.treble)
+        m.completeQuiz(results())
+        val own = (m.gameResult?.kind as? GameResultContent.Kind.NewChallenge)?.code ?: fail()
+        assertEquals(GameScreens.alreadyPlayed, m.acceptChallenge(own))
+        // Yeni açılışta da hatırlanır; çıkışta silinir
+        assertEquals(GameScreens.alreadyPlayed, AppModel(m.persistence).acceptChallenge(code))
+        m.persistence.wipeAll()
+        assertNull(m.acceptChallenge(code))
     }
 
     @Test fun invalidCodeOpensScreenWithWarning() {

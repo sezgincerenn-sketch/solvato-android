@@ -45,13 +45,17 @@ class GameScreensTest {
         val o = Challenge(GameCategory.rhythm, 2, 9, 6, 50)
         val win = GameResultContent(GameContext.ChallengeGame(GameCategory.rhythm, 2, 9, o), rs, "", 0)
         assertEquals("Kazandın!", win.title)
-        assertEquals("Ritim meydan okumanı geçtim: 7/10 (42 sn), sen 6/10 (50 sn) 😎", win.shareText)
+        assertEquals("🎹 Solfado · Meydan okuma sonucu\nRitim · 7/10 · 42 sn\n🟩🟩🟩🟩🟩🟩🟩🟥🟥🟥\nSeni geçtim! Sen: 6/10 · 50 sn 😎", win.shareText)
+        fun result(correct: Int, sec: Int) =
+            GameResultContent(GameContext.ChallengeGame(GameCategory.rhythm, 2, 9, Challenge(GameCategory.rhythm, 2, 9, correct, sec)), rs, "", 0).shareText
+        assertEquals("🎹 Solfado · Meydan okuma sonucu\nRitim · 7/10 · 42 sn\n🟩🟩🟩🟩🟩🟩🟩🟥🟥🟥\nSen kazandın: 8/10 · 50 sn. Rövanş istiyorum!", result(8, 50))
+        assertEquals("🎹 Solfado · Meydan okuma sonucu\nRitim · 7/10 · 42 sn\n🟩🟩🟩🟩🟩🟩🟩🟥🟥🟥\nBerabere kaldık, sen de aynısını yapmıştın 🤝", result(7, 42))
         val mine = GameResultContent(GameContext.ChallengeGame(GameCategory.rhythm, 2, 9, null), rs, " Ayşe ", 0)
         val code = (mine.kind as GameResultContent.Kind.NewChallenge).code
         assertEquals(7, ChallengeCode.decode(code)?.correct)
         // R30: kod en üstte, tek başına; mesajın tamamı yapıştırılsa da kod bulunur
         assertEquals(
-            "$code\n\nAyşe sana meydan okuyor! 🎹\nRitim: 7/10 · 42 sn\nGeçebilir misin? Solfado'da Oyunlar › \"Sana kod mu geldi?\" kısmına kodu yapıştır.",
+            "$code\n\n🎹 Solfado · Ayşe sana meydan okuyor!\nRitim · 7/10 · 42 sn\n🟩🟩🟩🟩🟩🟩🟩🟥🟥🟥\nGeçebilir misin? Bağlantıya dokun ya da kodu Oyunlar'a yapıştır.",
             mine.shareText,
         )
         assertEquals(code, GameScreens.pastedCode(mine.shareText))

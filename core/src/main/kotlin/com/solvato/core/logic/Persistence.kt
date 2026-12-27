@@ -109,6 +109,15 @@ class Persistence(val store: KeyValueStore) {
 
     fun dailyStreak(now: Now): Int = Games.dailyStreak(loadDaily().keys, now)
 
+    // Oynanan meydan okumalar (solvato_played_challenges_v1): konu, seviye ve tohum; eşitlenmez, bu telefonun
+    private fun playedId(c: GameCategory, level: Int, seed: Int) = "${c.rawValue}-$level-$seed"
+    private fun playedChallenges(): List<String> = store.read(playedChallengesKey)?.split("\n")?.filter { it.isNotEmpty() } ?: emptyList()
+    fun hasPlayedChallenge(c: GameCategory, level: Int, seed: Int): Boolean = playedId(c, level, seed) in playedChallenges()
+    fun markChallengePlayed(c: GameCategory, level: Int, seed: Int) {
+        if (hasPlayedChallenge(c, level, seed)) return
+        store.write(playedChallengesKey, (playedChallenges() + playedId(c, level, seed)).takeLast(playedLimit).joinToString("\n"))
+    }
+
     // "Yan çevir" ipucu (notalik_rotate_hint_v1): kaç kez gösterildi, 99 = bir daha gösterme
     fun rotateHintCount(): Int = store.read(rotateHintKey)?.toIntOrNull() ?: 0
     fun bumpRotateHint(done: Boolean = false) = store.write(rotateHintKey, (if (done) 99 else rotateHintCount() + 1).toString())
@@ -144,12 +153,14 @@ class Persistence(val store: KeyValueStore) {
         const val lastLessonKey = "solvato_last_lesson_v1"
         const val rotateHintKey = "notalik_rotate_hint_v1"
         const val syncDocumentKey = "solvato_sync_doc_v1"
+        const val playedChallengesKey = "solvato_played_challenges_v1"
+        private const val playedLimit = 1000
         const val privacyConsentKey = "solvato_privacy_consent_v1"
 
         /** Uygulamanın bütün kayıtları (çıkışta silinir; analitik kaydı ve gizlilik onayı hariç) */
         val allKeys = listOf(
             Settings.storageKey, AppStats.storageKey, ThemeMode.storageKey, Games.dailyStorageKey, rotateHintKey, lastLessonKey,
-            SyncState.storageKey, syncDocumentKey, AccountRecord.storageKey,
+            SyncState.storageKey, syncDocumentKey, AccountRecord.storageKey, playedChallengesKey,
         )
     }
 }

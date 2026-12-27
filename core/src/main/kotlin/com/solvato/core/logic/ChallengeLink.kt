@@ -20,6 +20,8 @@ sealed class ChallengeLink {
         const val base = "https://solvato.solfado.workers.dev"
         /** "Kodu gönder" metninin son satırı */
         fun url(code: String): String = "$base/m/$code"
+        /** "Sonucu gönder" (rövanş) metninin son satırı: kodsuz, Arkadaşına meydan oku ekranını açar */
+        const val rematchURL = "$base/m/"
         /** "Sonucu paylaş" (günün meydan okuması) metninin son satırı */
         const val dailyURL = "$base/g"
 

@@ -4,13 +4,19 @@ package com.solvato.core
 
 object GameScreens {
     const val invalidCode = "Kod geçersiz. 8 karakteri kontrol et."
+    /** Aynı kod aynı telefonda bir kez oynanır (AppModel.acceptChallenge) */
+    const val alreadyPlayed = "Bu meydan okumayı zaten oynadın."
 
     /** Listedeki günün meydan okuması satırı */
     fun dailySub(today: DailyInfo): String = "Herkese aynı ${Games.length} soru · bugün ${today.category.label}"
     fun dailyStatus(played: DailyRecord?): String = played?.let { "Bugün oynandı · ${it.correct}/${Games.length}" } ?: "Bugün henüz oynanmadı"
 
+    /** Paylaşılan oyun mesajlarının ortak kalıbı (Ceren, 27 Aralık: üçü tutarlı): başlık, sonuç, renkli kareler */
+    internal fun shareText(title: String, category: GameCategory, correct: Int, sec: Int, marks: String): String =
+        "🎹 Solfado · $title\n${category.label} · $correct/${Games.length} · ${Games.formatSeconds(sec)}\n$marks"
+
     fun dailyShareText(no: Int, category: GameCategory, correct: Int, sec: Int, marks: String): String =
-        "🎹 Solfado · Günün meydan okuması #$no\n${category.label} · $correct/${Games.length} · ${Games.formatSeconds(sec)}\n$marks"
+        shareText("Günün meydan okuması #$no", category, correct, sec, marks)
 
     /** Bugün oynandıysa sonucun altında: üst üste kaç gündür oynandığı (2 ve üstü) */
     fun dailyStreakNote(streak: Int): String? = if (streak > 1) "$streak gündür üst üste oynuyorsun." else null
@@ -75,14 +81,13 @@ class GameResultContent(ctx: GameContext, results: List<RoundAnswer>, name: Stri
     val badgeColor: PaletteColor
     val shareLabel: String
     val shareText: String
-    /** Paylaşım metninin son satırı (meydan-okuma-baglantisi.md): günlükte `…/g`, yeni kodda `…/m/KOD`; karşılaştırmada yok */
+    /** Paylaşım metninin son satırı (meydan-okuma-baglantisi.md): günlükte `…/g`, yeni kodda `…/m/KOD`, karşılaştırmada `…/m/` */
     val shareLink: String?
 
     init {
         val sum = Games.summarize(results.map { it.correct to it.timeMs })
         correct = sum.correct
         sec = sum.sec
-        val cat = categoryLabel
         val n = Games.length
         fun fmt(s: Int) = Games.formatSeconds(s)
         when (ctx) {
@@ -107,8 +112,9 @@ class GameResultContent(ctx: GameContext, results: List<RoundAnswer>, name: Stri
                     shareLink = ChallengeLink.url(code)
                     val who = name.trim()
                     // Kod en üstte, tek başına (R30)
-                    shareText =
-                        "$code\n\n${if (who.isEmpty()) "Bir arkadaşın" else who} sana meydan okuyor! 🎹\n$cat: ${sum.correct}/$n · ${fmt(sum.sec)}\nGeçebilir misin? Solfado'da Oyunlar › \"Sana kod mu geldi?\" kısmına kodu yapıştır."
+                    val title = "${if (who.isEmpty()) "Bir arkadaşın" else who} sana meydan okuyor!"
+                    shareText = "$code\n\n" + GameScreens.shareText(title, ctx.category, sum.correct, sum.sec, sum.marks) +
+                        "\nGeçebilir misin? Bağlantıya dokun ya da kodu Oyunlar'a yapıştır."
                 } else {
                     // Önce doğru sayısı, eşitse süre; ikisi de eşitse berabere
                     val win: Boolean? = if (sum.correct != o.correct) sum.correct > o.correct else if (sum.sec != o.sec) sum.sec < o.sec else null
@@ -122,13 +128,14 @@ class GameResultContent(ctx: GameContext, results: List<RoundAnswer>, name: Stri
                     }
                     title = if (win == null) "Berabere!" else if (win) "Kazandın!" else "Bu sefer o kazandı"
                     shareLabel = "Sonucu gönder"
-                    shareLink = null
-                    fun score(c: Int, s: Int) = "$c/$n (${fmt(s)})"
-                    shareText = when (win) {
-                        null -> "$cat meydan okumasında berabere kaldık: ikimiz de ${sum.correct}/$n, ${fmt(sum.sec)} 🤝"
-                        true -> "$cat meydan okumanı geçtim: ${score(sum.correct, sum.sec)}, sen ${score(o.correct, o.sec)} 😎"
-                        false -> "$cat meydan okumanda ${score(sum.correct, sum.sec)} yaptım. Sen ${o.correct}/$n ile kazandın, rövanş istiyorum!"
+                    shareLink = ChallengeLink.rematchURL
+                    val theirs = "${o.correct}/$n · ${fmt(o.sec)}"
+                    val line = when (win) {
+                        null -> "Berabere kaldık, sen de aynısını yapmıştın 🤝"
+                        true -> "Seni geçtim! Sen: $theirs 😎"
+                        false -> "Sen kazandın: $theirs. Rövanş istiyorum!"
                     }
+                    shareText = GameScreens.shareText("Meydan okuma sonucu", ctx.category, sum.correct, sum.sec, sum.marks) + "\n" + line
                 }
             }
         }

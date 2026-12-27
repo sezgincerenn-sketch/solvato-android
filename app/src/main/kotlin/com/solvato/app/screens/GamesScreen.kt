@@ -72,7 +72,6 @@ import com.solvato.core.AppModel
 import com.solvato.core.AppView
 import com.solvato.core.Brand
 import com.solvato.core.CategoryColor
-import com.solvato.core.ChallengeCode
 import com.solvato.core.ChallengeLink
 import com.solvato.core.FontSize
 import com.solvato.core.FontWeight
@@ -243,13 +242,9 @@ fun ChallengeGameScreen(model: AppModel) {
                     code, { code = it }, err, { err = it }, "ABCD-EFGH", "Meydan okuma kodu", "Kabul et",
                     GameScreens::sanitizeCode, GameScreens::pastedCode,
                 ) {
-                    val ch = ChallengeCode.decode(code)
-                    if (ch == null) err = GameScreens.invalidCode
-                    else {
-                        // Tur bitip bu ekrana dönülünce kod kutusu boş olsun; aynı kod yanlışlıkla yeniden oynanmasın
-                        code = ""
-                        model.startGame(GameContext.ChallengeGame(ch.category, ch.level, ch.seed, ch))
-                    }
+                    val error = model.acceptChallenge(code)
+                    // Tur bitip bu ekrana dönülünce kod kutusu boş olsun
+                    if (error == null) code = "" else err = error
                 }
             }
         }

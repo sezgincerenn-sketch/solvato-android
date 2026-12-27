@@ -339,7 +339,7 @@ class AppModel(
         /** Geçerli kod: meydan okumanın turu başladı ("Kabul et"e basmakla aynı) */
         startedChallenge,
         /** Kod bozuk: Arkadaşına meydan oku ekranı, kutuda kod ve "Kod geçersiz" */
-        invalidCode,
+        invalidCode, alreadyPlayed,
         /** Bağlantıda kod yok: Arkadaşına meydan oku ekranı boş */
         challengeScreen,
         /** Günün meydan okuması ekranı */
@@ -395,15 +395,24 @@ class AppModel(
             is ChallengeLink.Challenge -> {
                 go(AppView.gameChallenge)
                 if (link.code.isEmpty()) return LinkOpen.challengeScreen
-                val ch = ChallengeCode.decode(link.code)
-                if (ch == null) {
-                    challengePrefill = ChallengePrefill(GameScreens.sanitizeCode(link.code), GameScreens.invalidCode)
-                    return LinkOpen.invalidCode
+                acceptChallenge(link.code)?.let { error ->
+                    challengePrefill = ChallengePrefill(GameScreens.sanitizeCode(link.code), error)
+                    return if (error == GameScreens.alreadyPlayed) LinkOpen.alreadyPlayed else LinkOpen.invalidCode
                 }
-                startGame(GameContext.ChallengeGame(ch.category, ch.level, ch.seed, ch))
                 LinkOpen.startedChallenge
             }
         }
+    }
+
+    /**
+     * Arkadaşın kodu ("Kabul et" ya da bağlantı): tur başlar. Başlamazsa kutunun altındaki uyarı döner: kod geçersiz ya
+     * da bu telefonda oynanmış (kendi hazırladığı kod dahil; yarıda bırakılan tur sayılmaz)
+     */
+    fun acceptChallenge(code: String): String? {
+        val ch = ChallengeCode.decode(code) ?: return GameScreens.invalidCode
+        if (persistence.hasPlayedChallenge(ch.category, ch.level, ch.seed)) return GameScreens.alreadyPlayed
+        startGame(GameContext.ChallengeGame(ch.category, ch.level, ch.seed, ch))
+        return null
     }
 
     /**
@@ -525,6 +534,7 @@ class AppModel(
                 val sum = Games.summarize(results.map { it.correct to it.timeMs })
                 persistence.saveDaily(DailyRecord(g.date, sum.correct, sum.sec, sum.marks))
             }
+            if (g is GameContext.ChallengeGame) persistence.markChallengePlayed(g.category, g.level, g.seed)
             nav.replace(AppView.gameresult)
         } else {
             nav.replace(AppView.result)
