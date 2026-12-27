@@ -306,7 +306,7 @@ object NotationLayout {
     }
 
     /**
-     * Porte çizgisi olmadan tek vuruşluk nota grubu ("Şehirlerle ritim" satırları): aynı çizim, yalnız notalar; her
+     * Porte çizgisi olmadan tek vuruşluk nota grubu ("Kelimelerle ritim" satırları): aynı çizim, yalnız notalar; her
      * satırda aynı yükseklik (y 24–76), genişlik notalar kadar
      */
     fun rhythmFigure(score: String): Drawing {

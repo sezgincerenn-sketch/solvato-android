@@ -1,4 +1,4 @@
-// "Şehirlerle ritim" dersi: yedi şehir tablodaki sırayla, kalıpların süreleri, dinleme ve "Birlikte vur" akışı,
+// "Kelimelerle ritim" dersi: yedi şehir tablodaki sırayla, kalıpların süreleri, dinleme ve "Birlikte vur" akışı,
 // Ritmi Tut kuralıyla puanlama ve dersin cevap (XP, istatistik) üretmemesi. iOS: CityRhythmTests.
 package com.solvato.core
 

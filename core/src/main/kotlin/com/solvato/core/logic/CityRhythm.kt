@@ -1,4 +1,4 @@
-// Öğren › Ritim › "Şehirlerle ritim" dersinin verisi: yedi şehir ve Terazi (Ceren, 27 Aralık), heceleri ve tek vuruşluk ritim kalıpları
+// Öğren › Ritim › "Kelimelerle ritim" dersinin verisi: yedi şehir ve Terazi (Ceren, 27 Aralık), heceleri ve tek vuruşluk ritim kalıpları
 // (solvato-ios docs/ozellikler/ogren-ritim-besliler.md). iOS karşılığı Logic/CityRhythm.swift.
 package com.solvato.core
 
