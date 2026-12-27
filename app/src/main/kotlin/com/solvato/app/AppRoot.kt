@@ -216,12 +216,12 @@ fun AppRoot() {
                 OnboardingScreen(model) { model.finishOnboarding(it) }
             }
             if (model.showSplash) SplashScreen { model.showSplash = false }
-            // Eski sürümden gelen hesap: ilerleme kullanıcının Drive'ına taşınır, bir kez izin istenir
+            // Eski sürümden gelen hesap: ilerleme kullanıcının Drive'ına taşınır, izin istenir
             if (account?.askMove == true && !model.showSplash) {
                 ConfirmDialog(
-                    AccountText.movePrompt, "", pane = AccountText.movePrompt,
-                    primary = AccountText.moveAllow, onPrimary = { account.allowMove(widgetContext) },
-                    secondary = AccountText.cancel, onSecondary = account::refuseMove, onBack = account::refuseMove,
+                    AccountText.moveTitle, AccountText.moveBody, pane = AccountText.moveTitle,
+                    primary = AccountText.moveContinue, onPrimary = { account.allowMove(widgetContext) },
+                    secondary = AccountText.moveLater, onSecondary = account::postponeMove, onBack = account::postponeMove,
                 )
             }
             analytics?.let { ToastView(it.toast, multiline = true) }

@@ -77,7 +77,7 @@ class AccountService(
     /** Giriş sırasında Google penceresi ya da Drive bekleniyor */
     var busy by mutableStateOf(false)
         private set
-    /** Eski sürümden gelen hesap: "Devam etmek için izin ver" sorulacak (AppRoot gösterir) */
+    /** Eski sürümden gelen hesap: ilerlemenin taşınması için izin sorulacak (AppRoot gösterir) */
     var askMove by mutableStateOf(false)
         private set
     /** Yeni hesap açılınca Google'dan gelen ilk ad: tanıtımdaki "Adın" kutusuna bir kez önerilir (yalnız bellekte) */
@@ -352,9 +352,9 @@ class AccountService(
         try {
             google?.accessToken(false)
         } catch (e: CloudError.Denied) {
-            // Drive izni yok: sorulur (turun ortasında ve Google penceresi açıkken değil)
-            status = SyncStatus.offline
-            if (!busy && !model.nav.current.isFullScreen) askMove = true
+            // Drive izni yok: sorulur (turun ortasında, Google penceresi açıkken ve "Şimdi değil"den sonraki günlerde değil)
+            status = SyncStatus.needsMove
+            if (!busy && !model.nav.current.isFullScreen && old.asksMove(nowMs())) askMove = true
             return
         }
         val copy = serverCopy()
@@ -380,7 +380,12 @@ class AccountService(
         }
     }
 
-    /** "Devam etmek için izin ver" → Google penceresi. İzin verilmezse ilerleme telefonda kalır, kullanıcı Misafir olur. */
+    /** Ayarlar › Hesap › Google izni ver: pencere yeniden açılır */
+    fun openMove() {
+        askMove = true
+    }
+
+    /** "Devam et" → Google penceresi. İzin verilmezse "Şimdi değil" gibi: hesap açık, ilerleme telefonda kalır. */
     fun allowMove(activity: Context) {
         askMove = false
         val google = google ?: return
@@ -391,9 +396,9 @@ class AccountService(
                 google.signIn(activity)
                 sync()
             } catch (e: AccountError.Cancelled) {
-                refuseMove()
+                postponeMove()
             } catch (e: CloudError.Denied) {
-                refuseMove()
+                postponeMove()
             } catch (e: AccountError) {
                 // Bağlantı sorunu: sonraki eşitlemede yeniden sorulur
             } catch (e: CloudError) {
@@ -404,9 +409,12 @@ class AccountService(
         }
     }
 
-    fun refuseMove() {
-        if (record?.cloud != false) return
-        endSession(wipe = false, keepSync = true)
+    /** "Şimdi değil": hesap açık kalır, ilerleme telefonda durur, birkaç gün sonra yeniden sorulur (AccountRecord.asksMove) */
+    fun postponeMove() {
+        askMove = false
+        val r = record?.takeIf { !it.cloud }?.copy(moveAskedAt = nowMs()) ?: return
+        record = r
+        persistence?.save(r)
     }
 
     private suspend fun serverCopy(): ServerCopy {

@@ -498,6 +498,11 @@ abstract class EkranTest {
     @Test fun hesapTasima() = stepsShot(
         "hesap-tasima", "profil", ThemeMode.dark, emptyList(), account = true, record = AccountRecord(AccountProvider.google, cloud = false),
     )
+    /** "Şimdi değil" denmiş: Ayarlar › Hesap'ta not ve "Google izni ver" */
+    @Test fun hesapIzinBekliyor() = stepsShot(
+        "hesap-izin-bekliyor", "profil", ThemeMode.light, toSettings, account = true,
+        record = AccountRecord(AccountProvider.google, cloud = false, moveAskedAt = System.currentTimeMillis()),
+    )
     private val noDrive = object : GoogleGate {
         override suspend fun signIn(activity: Context): String? = null
         override suspend fun accessToken(fresh: Boolean): String = throw CloudError.Denied()

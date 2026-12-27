@@ -352,6 +352,11 @@ class SyncTest {
         val t = epochMs(clock.date(2026, 12, 26).plusSeconds(9 * 3600 + 300))
         assertEquals("Son eşitleme: 26 Aralık 09.05", AccountText.problem(SyncStatus.offline, t, clock))
         assertNull(AccountText.problem(SyncStatus.offline, 0, clock))
+        // Google izni bekleyen eski hesap: "saklanır" ve "Çevrimdışı" denmez
+        assertNull(AccountText.storage(AccountProvider.google, SyncStatus.needsMove))
+        assertEquals("Google ile giriş yapıldı", AccountText.statusLine(AccountProvider.google, SyncStatus.needsMove))
+        assertTrue(AccountText.problem(SyncStatus.needsMove, t, clock)!!.contains("izin ver"))
+        assertTrue(AccountText.signOutBlocked(SyncStatus.needsMove).contains("izin ver"))
         assertNull(AccountText.problem(SyncStatus.synced, t, clock))
         assertEquals("Google Drive'ında yer yok, ilerlemen yalnız bu cihazda.", AccountText.problem(SyncStatus.full, t, clock))
         assertTrue(AccountText.deleteConfirm.startsWith("Google hesabındaki Solfado ilerlemen kalıcı olarak silinir."))

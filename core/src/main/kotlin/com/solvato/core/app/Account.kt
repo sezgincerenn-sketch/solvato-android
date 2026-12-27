@@ -37,19 +37,29 @@ data class AccountRecord(
     val cloud: Boolean = true,
     /** Geçişin ilk denendiği an (ms; 0 = denenmedi). Android'de kullanılmaz, iOS'la kayıt biçimi aynı. */
     val movingSince: Long = 0,
+    /** Google izni sorusuna "Şimdi değil" denen an (ms; 0 = denmedi) */
+    val moveAskedAt: Long = 0,
 ) {
+    /** Eski sürümün hesabı: Google izni şimdi sorulsun mu */
+    fun asksMove(now: Long): Boolean = !cloud && (moveAskedAt == 0L || now - moveAskedAt >= askAgainDays * 24L * 3600 * 1000)
+
     val json: JSON
         get() = JSON.obj(
             "provider" to JSON.of(provider.rawValue), "appleUser" to JSON.of(appleUser), "cloud" to JSON.of(cloud),
-            "movingSince" to JSON.of(movingSince),
+            "movingSince" to JSON.of(movingSince), "moveAskedAt" to JSON.of(moveAskedAt),
         )
 
     companion object {
         const val storageKey = "solvato_account_v1"
+        /** "Şimdi değil" diyene kaç gün sonra yeniden sorulur (Ceren, 27 Aralık) */
+        const val askAgainDays = 3
 
         fun from(json: JSON): AccountRecord? {
             val p = AccountProvider.from(json["provider"]?.string) ?: return null
-            return AccountRecord(p, json["appleUser"]?.string ?: "", json["cloud"]?.bool ?: false, json["movingSince"]?.long ?: 0)
+            return AccountRecord(
+                p, json["appleUser"]?.string ?: "", json["cloud"]?.bool ?: false, json["movingSince"]?.long ?: 0,
+                json["moveAskedAt"]?.long ?: 0,
+            )
         }
     }
 }
@@ -115,6 +125,8 @@ enum class SyncStatus {
     synced, offline,
     /** Google Drive'da yer yok */
     full,
+    /** Eski sürümün hesabı: ilerlemenin Google hesabına taşınması için izin bekleniyor */
+    needsMove,
 }
 
 /** Hesap ekranlarının yazıları */
@@ -159,15 +171,18 @@ object AccountText {
     fun signedIn(p: AccountProvider): String = if (p == AccountProvider.apple) "Apple ile giriş yapıldı" else "Google ile giriş yapıldı"
     fun status(s: SyncStatus): String = if (s == SyncStatus.synced) "Az önce eşitlendi" else "Çevrimdışı · bağlanınca eşitlenecek"
     /**
-     * Giriş türü ve eşitleme durumu tek satır: "Google ile giriş yapıldı · Az önce eşitlendi". Yer yokken yalnız giriş türü
+     * Giriş türü ve eşitleme durumu tek satır: "Google ile giriş yapıldı · Az önce eşitlendi". Yer yokken ve izin beklerken yalnız giriş türü
      * (nedeni `problem` yazar).
      */
-    fun statusLine(p: AccountProvider, s: SyncStatus): String = if (s == SyncStatus.full) signedIn(p) else signedIn(p) + " · " + status(s)
-    fun storage(p: AccountProvider): String =
-        if (p == AccountProvider.apple) "İlerlemen iCloud'unda saklanır." else "İlerlemen Google hesabında saklanır."
+    fun statusLine(p: AccountProvider, s: SyncStatus): String = 
+        if (s == SyncStatus.full || s == SyncStatus.needsMove) signedIn(p) else signedIn(p) + " · " + status(s)
+    /** İlerlemenin yeri; Google izni verilene kadar yazılmaz (nedeni `problem` yazar) */
+    fun storage(p: AccountProvider, s: SyncStatus = SyncStatus.synced): String? =
+        if (s == SyncStatus.needsMove) null else if (p == AccountProvider.apple) "İlerlemen iCloud'unda saklanır." else "İlerlemen Google hesabında saklanır."
     /** Eşitleme sürmüyorsa küçük not. `lastSyncAt` ms, 0 = hiç eşitlenmedi. */
     fun problem(s: SyncStatus, lastSyncAt: Long, clock: DayClock): String? = when (s) {
         SyncStatus.synced -> null
+        SyncStatus.needsMove -> "İlerlemen şimdilik yalnız bu cihazda. Google hesabında saklanması için izin ver."
         SyncStatus.full -> "Google Drive'ında yer yok, ilerlemen yalnız bu cihazda."
         SyncStatus.offline -> if (lastSyncAt <= 0) null else {
             val d = dateFromMs(lastSyncAt)
@@ -179,8 +194,13 @@ object AccountText {
     const val driveDenied = "Solfado ilerlemeni Google hesabına kaydedemedi. Giriş için Drive iznini vermen gerekiyor."
     const val retry = "Tekrar dene"
     // Eski sürümden geçiş
-    const val movePrompt = "Solfado artık ilerlemeni kendi Google hesabında saklıyor. Devam etmek için izin ver."
-    const val moveAllow = "İzin ver"
+    const val moveTitle = "İlerlemen artık senin hesabında"
+    const val moveBody =
+        "İlerlemen bundan sonra bizim sunucumuzda değil, kendi Google hesabında saklanacak; biz göremeyeceğiz.\n\nŞimdi Google senden ek izin isteyecek. Bu izin yalnız Solfado'nun kendi kaydı için: Drive'ındaki dosyalarını, fotoğraflarını ve e-postalarını göremeyiz."
+    const val moveContinue = "Devam et"
+    const val moveLater = "Şimdi değil"
+    /** "Şimdi değil" diyenin Ayarlar › Hesap'taki satırı: pencereyi yeniden açar */
+    const val moveRow = "Google izni ver"
     const val signOut = "Çıkış yap"
     const val signOutConfirm = "Çıkış yapılsın mı? Bu telefondaki ilerleme silinir; hesabındaki ilerleme korunur."
     const val delete = "Hesabı sil"
@@ -190,7 +210,9 @@ object AccountText {
     const val cancel = "Vazgeç"
     /** Gönderilmemiş ilerleme varken çıkış yapılmaz: cihazdaki silinir, buluttaki eksik kalırdı */
     fun signOutBlocked(s: SyncStatus): String =
-        if (s == SyncStatus.full) {
+        if (s == SyncStatus.needsMove) {
+            "Çıkış yapılamadı: ilerlemen yalnız bu telefonda. Önce Google hesabında saklanması için izin ver."
+        } else if (s == SyncStatus.full) {
             "Çıkış yapılamadı: Google Drive'ında yer yok, ilerlemen yalnız bu telefonda. Yer açıp yeniden dene."
         } else {
             "Çıkış yapılamadı: bu telefonda henüz hesabına gönderilmemiş ilerleme var. İnternete bağlanıp yeniden dene."

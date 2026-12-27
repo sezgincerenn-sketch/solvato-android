@@ -248,16 +248,40 @@ class HesapAkisiTest {
         assertEquals(40, p.xp)
     }
 
-    @Test fun gecisReddedilirse() {
-        val w = World()
-        val p = old(w)
-        p.service.refuseMove()
-        assertFalse(p.service.isSignedIn)
-        assertEquals(40, p.xp)
-        assertNotNull(p.model.persistence.loadSyncState())
-        // Sonradan aynı hesapla girerse ilerleme kalır
-        p.create(p.signIn())
-        assertEquals(40, p.xp)
+    /** "Şimdi değil" ve Google penceresinde İptal: hesap açık, ilerleme telefonda; hemen yeniden sorulmaz */
+    @Test fun gecisErtelenirse() {
+        for (cancelInGoogle in listOf(false, true)) {
+            val w = World()
+            val p = old(w)
+            if (cancelInGoogle) {
+                p.answer = AccountError.Cancelled
+                p.service.allowMove(RuntimeEnvironment.getApplication())
+                idle()
+                p.answer = null
+            } else {
+                p.service.postponeMove()
+            }
+            p.play(5)
+            p.sync()
+            assertFalse(p.service.askMove)
+            assertTrue(p.service.isSignedIn)
+            assertEquals(SyncStatus.needsMove, p.service.status)
+            assertEquals(45, p.xp)
+            assertNotNull("sunucudaki durur", w.serverDoc)
+            assertEquals(AccountText.signOutBlocked(SyncStatus.needsMove), wait { p.service.signOut() })
+            // Üç gün geçmişse yeniden sorulur
+            p.model.persistence.save(p.service.record!!.copy(moveAskedAt = 1))
+            val again = AccountService(null, null, enabled = true)
+            again.attach(p.model)
+            assertTrue(again.record!!.asksMove(System.currentTimeMillis()))
+            // Ayarlar'daki satırdan izin verince taşınır
+            p.service.openMove()
+            p.service.allowMove(RuntimeEnvironment.getApplication())
+            idle()
+            assertTrue(p.service.record!!.cloud)
+            assertEquals(45, p.xp)
+            assertNull(w.serverDoc)
+        }
     }
 
     @Test fun altmisGunSonra() {

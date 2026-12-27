@@ -85,6 +85,7 @@ import com.solvato.core.Metrics
 import com.solvato.core.PaletteColor
 import com.solvato.core.Radius
 import com.solvato.core.Space
+import com.solvato.core.SyncStatus
 import com.solvato.core.ThemeColor
 import com.solvato.core.Touch
 import kotlinx.coroutines.launch
@@ -412,9 +413,13 @@ fun SettingsAccountGroup(account: AccountService, onOpen: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(Space.s1.dp),
             ) {
                 Text(AccountText.statusLine(r.provider, account.status), style = AppText.ui(FontSize.md), color = ThemeColor.textSecondary.color)
-                for (sub in listOfNotNull(AccountText.storage(r.provider), account.problem)) {
+                for (sub in listOfNotNull(AccountText.storage(r.provider, account.status), account.problem)) {
                     Text(sub, style = AppText.ui(FontSize.sm), color = ThemeColor.textMuted.color)
                 }
+            }
+            if (account.status == SyncStatus.needsMove) {
+                SettingsDivider()
+                LinkRow(AccountText.moveRow, onClick = account::openMove)
             }
             SettingsDivider()
             LinkRow(AccountText.signOut) { confirm = AccountText.signOut }

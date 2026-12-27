@@ -182,6 +182,17 @@ class CloudSyncTest {
         assertEquals(r, AccountRecord.from(JSON.parse(r.json.serialized)))
     }
 
+    /** "Şimdi değil" diyene üç gün sonra yeniden sorulur; taşınmış hesaba hiç sorulmaz */
+    @Test fun asksMoveAgain() {
+        val day = 24L * 3600 * 1000
+        assertTrue(AccountRecord(AccountProvider.google, cloud = false).asksMove(day))
+        val r = AccountRecord(AccountProvider.google, cloud = false, moveAskedAt = day)
+        assertFalse(r.asksMove(day * 4 - 1))
+        assertTrue(r.asksMove(day * 4))
+        assertEquals(r, AccountRecord.from(JSON.parse(r.json.serialized)))
+        assertFalse(r.copy(cloud = true).asksMove(day * 9))
+    }
+
     // Drive (sahte Google)
     private class FakeGoogle {
         class File(val id: String, var body: ByteArray, val created: Int)
