@@ -117,7 +117,7 @@ fun AppShareButton(
     AppButton(title, modifier, variant, block = block, icon = icon) { shareText(context, text, link) }
 }
 
-/** Android paylaşım penceresi; metnin sonuna mağaza satırı (meydan okumalarda en sona uygulamayı açan bağlantı) eklenir */
+/** Android paylaşım penceresi; metnin sonuna mağaza satırı (meydan okumada yalnız uygulamayı açan bağlantı) eklenir */
 fun shareText(context: android.content.Context, text: String, link: String? = null) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, AppStoreLink.appended(text, link))
     context.startActivity(Intent.createChooser(send, null))

@@ -10,6 +10,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -82,7 +83,8 @@ class ChallengeLinkTest {
         assertEquals("https://solvato.solfado.workers.dev/m/$shared", c.shareLink)
         val msg = AppStoreLink.appended(c.shareText, c.shareLink)
         assertTrue(msg.startsWith(shared + "\n"), "kod metinde kalır, en üstte")
-        assertTrue(msg.endsWith("\n\n${AppStoreLink.line}\nhttps://solvato.solfado.workers.dev/m/$shared"), "bağlantı son satır")
+        assertTrue(msg.endsWith("\n\nhttps://solvato.solfado.workers.dev/m/$shared"), "bağlantı son satır")
+        assertFalse(msg.contains("play.google.com"), "tek bağlantı: mağaza satırı yok")
         assertEquals(shared, GameScreens.pastedCode(msg), "bütün mesaj yapıştırılsa da kod bulunur")
         assertNotEquals("", code)
 
@@ -93,8 +95,8 @@ class ChallengeLinkTest {
         val compare = GameResultContent(GameContext.ChallengeGame(GameCategory.treble, 2, 1234, sample), answers, "", 0)
         assertNull(compare.shareLink, "Sonucu gönder: bağlantı yok")
         assertEquals(AppStoreLink.appended("A"), AppStoreLink.appended("A", null))
-        // WhatsApp: bağlantı "https://" olmadan, yine son satırda
-        assertTrue(AppStoreLink.forWhatsApp(msg).endsWith("\nsolvato.solfado.workers.dev/m/$shared"))
+        // WhatsApp: "https://" kalır, yoksa adres dokunulabilir olmuyor
+        assertEquals(msg, AppStoreLink.forWhatsApp(msg))
     }
 
     // MARK: Uygulamada açma
