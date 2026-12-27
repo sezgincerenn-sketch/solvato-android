@@ -12,21 +12,23 @@ import kotlin.test.assertTrue
 class CityRhythmTest {
     @Test fun patternsInOrder() {
         val p = CityRhythm.patterns
-        assertEquals(listOf("Van", "Tatvan", "Ankara", "Karaman", "Gelibolu", "Bursa", "Sinop"), p.map { it.city })
+        assertEquals(listOf("Van", "Tatvan", "Ankara", "Karaman", "Gelibolu", "Bursa", "Sinop", "Terazi"), p.map { it.city })
         assertEquals("Tatvan", p[1].city)
-        assertEquals(listOf("Van", "Tat·van", "An·ka·ra", "Ka·ra·man", "Ge·li·bo·lu", "Bur·sa", "Si·nop"), p.map { it.hyphenated })
+        assertEquals(listOf("Van", "Tat·van", "An·ka·ra", "Ka·ra·man", "Ge·li·bo·lu", "Bur·sa", "Si·nop", "Te·ra·zi"), p.map { it.hyphenated })
         assertEquals(listOf(0.5, 0.25, 0.25), p[2].durations)
         assertEquals(listOf(0.25, 0.25, 0.5), p[3].durations)
         assertEquals(listOf(0.75, 0.25), p[5].durations)
         assertEquals(listOf(0.25, 0.75), p[6].durations)
         assertEquals(listOf(0.0, 0.25), p[6].starts)
+        assertEquals(listOf(0.25, 0.5, 0.25), p[7].durations)
+        assertEquals(listOf(0.0, 0.25, 0.75), p[7].starts)
         for (c in p) {
             assertEquals(c.syllables.size, c.durations.size, c.city)
             assertEquals(1.0, c.durations.sum(), 1e-9, c.city)
             assertEquals(c.syllables.size * 4, RhythmTap.onsets(CityRhythm.score(c)).size, c.city)
         }
         assertEquals("ess ess ess ess", CityRhythm.score(p[2]))
-        assertEquals("Her şehrin adı bir vuruşa sığar. Heceleri söyleyerek çal.", CityRhythm.intro)
+        assertEquals("Her kelime bir vuruşa sığar. Heceleri söyleyerek çal.", CityRhythm.intro)
     }
 
     @Test fun accessibility() {
