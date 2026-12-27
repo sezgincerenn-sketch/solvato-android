@@ -485,6 +485,8 @@ abstract class EkranTest {
 
     @Test fun karsilama() = welcome("karsilama", ThemeMode.dark)
     @Test fun karsilamaAcik() = welcome("karsilama", ThemeMode.light)
+    /** Google'ın sayfasından önceki açıklama penceresi (veri-kullanici-hesabinda.md) */
+    @Test fun karsilamaGoogle() = welcome("karsilama-google", ThemeMode.light, listOf("Google ile devam et"))
     @Test fun karsilamaGizlilik() = welcome("karsilama-gizlilik", ThemeMode.dark, listOf("Gizlilik Politikası"))
     @Test fun karsilamaMisafir() = welcome("karsilama-misafir", ThemeMode.dark, listOf("Misafir olarak devam et"))
     @Test fun karsilamaMisafirGeri() = welcome("karsilama-misafir-geri", ThemeMode.dark, listOf("Misafir olarak devam et", "⟵"))

@@ -359,6 +359,7 @@ class SyncTest {
         assertTrue(AccountText.signOutBlocked(SyncStatus.needsMove).contains("izin ver"))
         assertNull(AccountText.problem(SyncStatus.synced, t, clock))
         assertEquals("Google Drive'ında yer yok, ilerlemen yalnız bu cihazda.", AccountText.problem(SyncStatus.full, t, clock))
+        assertTrue(AccountText.driveAskBody.contains("Google Drive kutusu çıkarsa işaretle"), "kutu boş gelir")
         assertTrue(AccountText.deleteConfirm.startsWith("Google hesabındaki Solfado ilerlemen kalıcı olarak silinir."))
         assertTrue(AccountText.signOutBlocked(SyncStatus.full).contains("yer yok"))
         assertEquals("Çevrimdışı · bağlanınca eşitlenecek", AccountText.status(SyncStatus.offline))

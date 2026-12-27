@@ -116,6 +116,8 @@ fun AccountChoice(
     var pending by remember { mutableStateOf<AccountService.Pending?>(null) }
     var tooYoung by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    // Google'ın sayfasından önceki açıklama (Drive kutusu)
+    var askDrive by remember { mutableStateOf(false) }
     var driveDenied by remember { mutableStateOf(false) }
     val currentYear = remember { LocalDate.now().year }
     var year by remember { mutableStateOf(currentYear) }
@@ -157,14 +159,28 @@ fun AccountChoice(
             when {
                 tooYoung -> TooYoung(onGuest)
                 pending != null -> Age(year, currentYear, { year = it }, message, ::confirmAge)
-                mode == AccountChoiceMode.welcome -> Welcome(message, onGuest, ::run) { showPrivacy = true }
-                else -> Choose(message, onGuest, ::run) { showPrivacy = true }
+                mode == AccountChoiceMode.welcome -> Welcome(message, onGuest, { askDrive = true }) { showPrivacy = true }
+                else -> Choose(message, onGuest, { askDrive = true }) { showPrivacy = true }
             }
         }
         if (account.busy) {
             Box(Modifier.fillMaxSize().plainClick(enabled = true) {}, contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = ThemeColor.textMuted.color)
             }
+        }
+    }
+    if (askDrive) {
+        Dialog({ askDrive = false }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            ConfirmDialog(
+                AccountText.driveAskTitle, AccountText.driveAskBody, pane = AccountText.driveAskTitle,
+                primary = AccountText.driveAskContinue,
+                onPrimary = {
+                    askDrive = false
+                    run()
+                },
+                secondary = AccountText.cancel, onSecondary = { askDrive = false }, onBack = { askDrive = false },
+                primaryLast = true,
+            )
         }
     }
     if (driveDenied) {

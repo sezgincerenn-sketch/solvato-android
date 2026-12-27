@@ -191,6 +191,11 @@ object AccountText {
     }
 
     // Drive izni
+    /** "Google ile devam et"e basınca, Google'ın sayfasından önce (Ceren, 27 Aralık: boş Drive kutusu ürkütebilir) */
+    const val driveAskTitle = "Google senden izin isteyecek"
+    const val driveAskBody =
+        "İlerlemen kendi Google hesabında saklanacak. Google'ın sayfasında Google Drive kutusu çıkarsa işaretle.\n\nBu izin yalnız Solfado'nun kendi kaydı için: Drive'ındaki dosyalarını, fotoğraflarını ve e-postalarını göremeyiz."
+    const val driveAskContinue = "Devam et"
     const val driveDenied = "Solfado ilerlemeni Google hesabına kaydedemedi. Giriş için Drive iznini vermen gerekiyor."
     const val retry = "Tekrar dene"
     // Eski sürümden geçiş
