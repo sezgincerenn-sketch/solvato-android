@@ -1,0 +1,6 @@
+DENETIM|profil-dark-yatay|ALAN|Dokunma alanı 44 dp'den küçük|İsim (260×41 dp @ 460,236)
+DENETIM|profil-dark-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Öğretmen kodu, Öğretmeninin kodunu gir ya da öğrencine kod hazırla (616×37 dp @ 282,354)
+DENETIM|profil-dark-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Ana sayfa (100×36 dp @ 422,12)
+DENETIM|profil-dark-yatay|ALAN|Dokunma alanı 44 dp'den küçük|İlerleme (86×36 dp @ 524,12)
+DENETIM|profil-dark-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Öğren (75×36 dp @ 612,12)
+DENETIM|profil-dark-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Profil (68×36 dp @ 690,12)

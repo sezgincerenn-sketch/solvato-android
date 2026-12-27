@@ -1,0 +1,6 @@
+DENETIM|pratik-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|4 gün seri (58×36 dp @ 738,84)
+DENETIM|pratik-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|1270 XP, 5. ünvan: Porte Gezgini. Profili aç (109×36 dp @ 804,84)
+DENETIM|pratik-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Ana sayfa (102×36 dp @ 421,12)
+DENETIM|pratik-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|İlerleme (86×36 dp @ 525,12)
+DENETIM|pratik-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Öğren (75×36 dp @ 613,12)
+DENETIM|pratik-light-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Profil (68×36 dp @ 691,12)

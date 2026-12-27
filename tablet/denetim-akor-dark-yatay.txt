@@ -1,0 +1,2 @@
+DENETIM|akor-dark-yatay|ALAN|Dokunma alanı 44 dp'den küçük|İpucu (76×29 dp @ 1072,82)
+DENETIM|akor-dark-yatay|ALAN|Dokunma alanı 44 dp'den küçük|Dinle (79×29 dp @ 1069,121)

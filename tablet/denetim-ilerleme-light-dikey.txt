@@ -1,0 +1,5 @@
+DENETIM|ilerleme-light-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Tümünü göster (105×29 dp @ 682,747)
+DENETIM|ilerleme-light-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Ana sayfa (100×36 dp @ 242,12)
+DENETIM|ilerleme-light-dikey|ALAN|Dokunma alanı 44 dp'den küçük|İlerleme (86×36 dp @ 344,12)
+DENETIM|ilerleme-light-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Öğren (75×36 dp @ 432,12)
+DENETIM|ilerleme-light-dikey|ALAN|Dokunma alanı 44 dp'den küçük|Profil (68×36 dp @ 510,12)

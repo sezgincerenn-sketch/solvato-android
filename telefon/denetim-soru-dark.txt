@@ -1,0 +1,6 @@
+DENETIM|soru-dark|ALAN|Dokunma alanı 44 dp'den küçük|İpucu (76×29 dp @ 289,146)
+DENETIM|soru-dark|ALAN|Dokunma alanı 44 dp'den küçük|Do# tuşu (33×111 dp @ 46,593)
+DENETIM|soru-dark|ALAN|Dokunma alanı 44 dp'den küçük|Re# tuşu (33×111 dp @ 99,593)
+DENETIM|soru-dark|ALAN|Dokunma alanı 44 dp'den küçük|Fa# tuşu (33×111 dp @ 206,593)
+DENETIM|soru-dark|ALAN|Dokunma alanı 44 dp'den küçük|Sol# tuşu (33×111 dp @ 259,593)
+DENETIM|soru-dark|ALAN|Dokunma alanı 44 dp'den küçük|La# tuşu (33×111 dp @ 312,593)
