@@ -57,7 +57,7 @@ object AccessibilityText {
     /** Kartın tek öğe olarak okunuşu: boş parçalar atlanır, virgülle birleşir ("Sol Anahtarı, %72, 10 soru") */
     fun join(parts: List<String?>): String = parts.mapNotNull { it?.trim(' ', '\t') }.filter { it.isNotEmpty() }.joinToString(", ")
 
-    /** "Şehirlerle ritim" satırı: "Ankara, An ka ra, sekizlik ve iki onaltılık" */
+    /** "Kelimelerle ritim" satırı: "Ankara, An ka ra, sekizlik ve iki onaltılık" */
     fun cityRhythm(p: CityPattern): String = "${p.city}, ${p.syllables.joinToString(" ")}, ${p.reading}"
 
     /** "Birlikte vur" dokunma alanı */

@@ -431,7 +431,7 @@ abstract class EkranTest {
         "chords-build" to "Majör ve minör nasıl kurulur", "chords-1" to "Akor kartları: Başlangıç",
         "chords-2" to "Akor kartları: Orta", "chords-3" to "Akor kartları: İleri", "chords-4" to "Akor kartları: Uzman",
         "rhythm-values" to "Nota değerleri", "rhythm-rests" to "Sus işaretleri", "rhythm-dotted" to "Noktalı notalar",
-        "rhythm-cities" to "Şehirlerle ritim", "chords-fifths" to "Beşliler çemberi",
+        "rhythm-cities" to "Kelimelerle ritim", "chords-fifths" to "Beşliler çemberi",
         "terms-Dinamikler" to "Dinamikler", "terms-Tempo" to "Tempo", "terms-Değişim işaretleri" to "Değişim işaretleri",
         "terms-Artikülasyon" to "Artikülasyon", "terms-İfade" to "İfade", "terms-Yapısal İşaretler" to "Yapısal İşaretler",
     ).toMap()
@@ -463,7 +463,7 @@ abstract class EkranTest {
     @Test fun dersRitimAlt() = lessonShot("rhythm-values", extra = six, suffix = "-alt")
     @Test fun dersSus() = lessonShot("rhythm-rests")
     @Test fun dersNoktali() = lessonShot("rhythm-dotted")
-    // Şehirlerle ritim ve Beşliler çemberi (ogren-ritim-besliler.md; iOS testDerslerOcak)
+    // Kelimelerle ritim ve Beşliler çemberi (ogren-ritim-besliler.md; iOS testDerslerOcak)
     @Test fun dersSehirler() = lessonShot("rhythm-cities")
     @Test fun dersSehirlerAcik() = lessonShot("rhythm-cities", ThemeMode.light)
     @Test fun dersSehirlerAlt() = lessonShot("rhythm-cities", extra = six, suffix = "-alt")

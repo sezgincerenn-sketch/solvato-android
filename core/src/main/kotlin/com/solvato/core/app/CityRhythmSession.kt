@@ -1,5 +1,5 @@
-// "Şehirlerle ritim" dersinin akışı: satıra dokununca dinleme (kalıp hemen, tıkla birlikte dört kez);
-// "Birlikte vur" ile bir ölçü sayma, sonra dokunma, sonuçta "8/12 vuruş yerinde" (Ritmi Tut kuralı, RhythmTap.grade).
+// "Kelimelerle ritim" dersinin akışı: satıra dokununca dinleme (kalıp hemen, tıklarla dört kez; sayma yok, Ceren 27 Aralık);
+// "Birlikte vur" ile aynı sayma ve dokunma, sonuçta "8/12 vuruş yerinde" (Ritmi Tut kuralı, RhythmTap.grade).
 // Ders ekranıdır: XP, yıldız, günlük hedef ve istatistik vermez (cevap üretmez). iOS karşılığı App/CityRhythmSession.swift.
 package com.solvato.core
 
@@ -59,10 +59,11 @@ class CityRhythmSession {
         activeNote = null
         count = null
         t0 = now + 0.15
-        m0 = if (m == Mode.tap) t0 + 4 * beat else t0
-        phase = if (m == Mode.tap) Phase.countin else Phase.playing
+        // Dinlerken sayma ölçüsü yok: kalıp dokunur dokunmaz başlar. "Birlikte vur"da bir ölçü sayılır
+        m0 = if (m == Mode.listen) t0 else t0 + 4 * beat
+        phase = if (m == Mode.listen) Phase.playing else Phase.countin
         val clicks = mutableListOf<RhythmTapRound.Click>()
-        for (start in if (m == Mode.tap) listOf(t0, m0) else listOf(m0)) {
+        for (start in if (m == Mode.listen) listOf(m0) else listOf(t0, m0)) {
             for (i in 0 until 4) clicks += RhythmTapRound.Click(start + i * beat, i == 0)
         }
         val beats = if (m == Mode.listen) RhythmTap.onsets(score).map { m0 + it * beat } else emptyList()

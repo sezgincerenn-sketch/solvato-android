@@ -1,4 +1,4 @@
-// Metronom sayma ışıkları (1–4): o anki vuruş renkli ve biraz büyük. Ritmi Tut ve Şehirlerle ritim dersindeki
+// Metronom sayma ışıkları (1–4): o anki vuruş renkli ve biraz büyük. Ritmi Tut ve Kelimelerle ritim dersindeki
 // "Birlikte vur" kullanır. TalkBack'te okunmaz (tıklar zaten duyuluyor). iOS karşılığı UI/BeatCountLights.swift.
 package com.solvato.app.ui
 
