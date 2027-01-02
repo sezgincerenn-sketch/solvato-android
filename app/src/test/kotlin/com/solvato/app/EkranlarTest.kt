@@ -3,6 +3,7 @@
 // A2: sekmeler, alt ekran çubuğu. A3: ana sayfa ve ipuçları, soru turu, tur sonucu ve kutlama (senaryolar.json ile iOS'la aynı veri). Ekranlar yazıldıkça iOS senaryo adlarıyla buraya eklenir.
 package com.solvato.app
 
+import com.solvato.core.WhatsNew
 import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.activity.ComponentActivity
@@ -219,15 +220,17 @@ abstract class EkranTest {
     @Test fun pratikIpucu1Acik() = scenarioShot("pratik-ipucu-1", ThemeMode.light)
     @Test fun pratikIpucu5() = scenarioShot("pratik-ipucu-5", ThemeMode.dark, nexts = 4)
 
-    // MARK: Yenilikler penceresi (yenilikler.md; iOS testYenilikler)
-    private fun whatsNewShot(name: String, mode: ThemeMode, fontScale: Float = 1f, tap: String? = null): AppModel {
+    // MARK: Yenilikler (yenilikler.md; iOS testYenilikler)
+    /** Alttan açılan sayfa; `page` kadar "Sıradaki", sonra görüntü ya da `tap` */
+    private fun whatsNew(page: Int, mode: ThemeMode, name: String? = null, fontScale: Float = 1f, tap: String? = null): AppModel {
         AudioOutput.disabled = true
         RuntimeEnvironment.setFontScale(fontScale)
         val m = scenario("pratik")
         m.whatsNewPending = true
+        val state = ModelState(m)
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            CompositionLocalProvider(LocalModelState provides ModelState(m)) {
+            CompositionLocalProvider(LocalModelState provides state) {
                 SolvatoTheme(mode) { TypeSizeLimit(AppTypeSize.app) { AppRoot() } }
             }
         }
@@ -235,25 +238,33 @@ abstract class EkranTest {
             rule.waitForIdle()
             rule.mainClock.advanceTimeByFrame()
         }
-        frames(40)
-        rule.onNode(hasText("Dene") and hasClickAction()).assertIsDisplayed()
-        if (tap == null) {
-            rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
-        } else {
-            rule.onNode(hasText(tap) and hasClickAction()).performClick()
-            frames(30)
+        frames(60)
+        repeat(page) {
+            rule.onNode(hasText("Sıradaki") and hasClickAction()).performClick()
+            frames(45)
+        }
+        rule.onNode(hasContentDescription(WhatsNew.tryLabel(WhatsNew.items[page]))).assertIsDisplayed()
+        if (name != null) captureAll("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
+        if (tap != null) {
+            rule.onNode((hasText(tap) or hasContentDescription(tap)) and hasClickAction()).performClick()
+            frames(60)
         }
         return m
     }
-    @Test fun yenilikler() { whatsNewShot("yenilikler", ThemeMode.dark) }
-    @Test fun yeniliklerAcik() { whatsNewShot("yenilikler", ThemeMode.light) }
-    @Test fun yeniliklerBuyukYazi() { whatsNewShot("yenilikler-buyuk-yazi", ThemeMode.light, fontScale = 2f) }
+    @Test fun yenilikler1() { whatsNew(0, ThemeMode.dark, "yenilikler-1") }
+    @Test fun yenilikler2() { whatsNew(1, ThemeMode.light, "yenilikler-2") }
+    @Test fun yenilikler3() { whatsNew(2, ThemeMode.dark, "yenilikler-3") }
+    @Test fun yeniliklerBuyukYazi() { whatsNew(0, ThemeMode.light, "yenilikler-buyuk-yazi", fontScale = 2f) }
     @Test fun yeniliklerDene() {
-        val m = whatsNewShot("yenilikler-dene", ThemeMode.dark, tap = "Dene")
-        assertEquals(AppView.lesson to "rhythm-cities", m.nav.current to m.lessonId)
+        val m = whatsNew(1, ThemeMode.dark, tap = "Dene: Beşliler çemberi")
+        assertEquals(AppView.lesson to "chords-fifths", m.nav.current to m.lessonId)
+    }
+    @Test fun yeniliklerDeneMeydan() {
+        val m = whatsNew(2, ThemeMode.dark, tap = "Dene: Bağlantıyla meydan oku")
+        assertEquals(AppView.gameChallenge, m.nav.current)
     }
     @Test fun yeniliklerKapat() {
-        val m = whatsNewShot("yenilikler-kapat", ThemeMode.dark, tap = "Kapat")
+        val m = whatsNew(2, ThemeMode.dark, tap = "Kapat")
         assertEquals(AppView.home to false, m.nav.current to m.whatsNewPending)
     }
 

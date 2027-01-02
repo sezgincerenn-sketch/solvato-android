@@ -1,9 +1,19 @@
-// "Solfado'da yenilikler" penceresi (yenilikler.md): güncellemeden sonra Ana sayfada bir kez; içeriği, metinleri ve
-// "görüldü" kaydı (`solvato_whatsNew`). Ne zaman görüneceği AppModel.whatsNewVisible'da, çizim ui/WhatsNewDialog'da.
+// "Solfado'da yenilikler" (yenilikler.md): güncellemeden sonra Ana sayfada bir kez, alttan açılır; sayfaları, metinleri ve
+// "görüldü" kaydı (`solvato_whatsNew`). Ne zaman görüneceği AppModel.whatsNewVisible'da, çizim ui/WhatsNewSheet'da.
 // Kayıt cihaza özel: eşitlemeye girmez, çıkışta silinmez. iOS karşılığı Logic/WhatsNew.swift.
 package com.solvato.core
 
-data class WhatsNewItem(val emoji: String, val title: String, val text: String)
+/** Yeniliğin açtığı yer; sayfadaki çizim de buna göre */
+enum class WhatsNewTarget {
+    /** Öğren › Kelimelerle ritim */
+    rhythm,
+    /** Öğren › Beşliler çemberi */
+    fifths,
+    /** Oyunlar › Arkadaşına meydan oku */
+    challenge,
+}
+
+data class WhatsNewItem(val target: WhatsNewTarget, val title: String, val text: String)
 
 object WhatsNew {
     const val storageKey = "solvato_whatsNew"
@@ -14,14 +24,26 @@ object WhatsNew {
     const val title = "Solfado'da yenilikler"
     /** En fazla üç yenilik */
     val items = listOf(
-        WhatsNewItem("🎵", "Kelimelerle ritim", "Ritimleri Ankara, Tatvan, Terazi diye heceleyerek öğren."),
-        WhatsNewItem("⭕", "Beşliler çemberi", "Tonları çember üzerinde gör."),
-        WhatsNewItem("🔗", "Bağlantıyla meydan oku", "Arkadaşın dokunsun, aynı soruları çözsün."),
+        WhatsNewItem(WhatsNewTarget.rhythm, "Kelimelerle ritim", "Ritimleri Ankara, Tatvan, Terazi diye heceleyerek öğren."),
+        WhatsNewItem(WhatsNewTarget.fifths, "Beşliler çemberi", "Tonları çember üzerinde gör."),
+        WhatsNewItem(WhatsNewTarget.challenge, "Bağlantıyla meydan oku", "Arkadaşın dokunsun, aynı soruları çözsün."),
     )
+    const val next = "Sıradaki"
     const val close = "Kapat"
     const val tryIt = "Dene"
-    /** "Dene"nin açtığı ders (Öğren'deki kimliği) */
-    const val lessonId = "rhythm-cities"
+
+    fun isLast(page: Int): Boolean = page >= items.size - 1
+    /** Soldaki düğme: sonraki sayfa, son sayfada "Kapat" */
+    fun leftTitle(page: Int): String = if (isLast(page)) close else next
+    /** TalkBack: noktalar ve "Dene" */
+    fun position(page: Int): String = "${items.size} yenilikten ${page + 1}."
+    fun tryLabel(item: WhatsNewItem): String = "$tryIt: ${item.title}"
+
+    // Çizimlerin örnekleri
+    /** Kelimelerle ritim: cümlede geçen üç kelime */
+    val samplePatterns = listOf("Ankara", "Tatvan", "Terazi").mapNotNull { c -> CityRhythm.patterns.firstOrNull { it.city == c } }
+    /** Meydan okuma: paylaşılan mesajın kalıbı (bağlantısız) */
+    val sampleMessage = GameScreens.shareText("Meydan okuma", GameCategory.all, 8, 42, "🟩🟩🟥🟩🟩🟩🟩🟥🟩🟩")
 
     /**
      * Açılışta pencere beklesin mi: bu baskı görülmemişse. Google hesabının taşınması bu açılışta sorulacaksa iki

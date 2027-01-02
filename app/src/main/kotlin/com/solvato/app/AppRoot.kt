@@ -84,7 +84,7 @@ import com.solvato.app.ui.NavTab
 import com.solvato.app.ui.TabMetrics
 import com.solvato.app.ui.TabletColumn
 import com.solvato.app.ui.TopTabs
-import com.solvato.app.ui.WhatsNewDialog
+import com.solvato.app.ui.WhatsNewSheet
 import com.solvato.app.ui.isTablet
 import com.solvato.core.AccountText
 import com.solvato.core.AppModel
@@ -169,7 +169,7 @@ fun AppRoot() {
     val analytics = LocalAnalytics.current
     val account = LocalAccount.current
     val announcer = rememberAnnouncer()
-    // Yenilikler penceresi (yenilikler.md): hesap taşıma penceresiyle üst üste gelmez; kullanım verisi bildirimi kapanınca
+    // Yenilikler (yenilikler.md): hesap taşıma penceresiyle üst üste gelmez; kullanım verisi bildirimi kapanınca
     val whatsNewOpen = model.whatsNewVisible && account?.askMove != true
     val noticeReady = analytics?.needsNotice == true && v == AppView.home && !model.overlayOpen && !whatsNewOpen && model.settings.coachDone
     LaunchedEffect(noticeReady) { if (noticeReady) analytics?.showNotice(announcer::post) }
@@ -220,7 +220,7 @@ fun AppRoot() {
             }
             if (model.showSplash) SplashScreen { model.showSplash = false }
             // Güncellemeden sonra bir kez "Solfado'da yenilikler"
-            if (whatsNewOpen) WhatsNewDialog(onClose = model::closeWhatsNew, onTry = model::tryWhatsNew)
+            if (whatsNewOpen) WhatsNewSheet(onClose = model::closeWhatsNew, onTry = model::tryWhatsNew)
             // Eski sürümden gelen hesap: ilerleme kullanıcının Drive'ına taşınır, izin istenir
             if (account?.askMove == true && !model.showSplash) {
                 ConfirmDialog(

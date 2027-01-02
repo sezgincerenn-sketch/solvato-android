@@ -144,8 +144,9 @@ fun CircleOfFifthsLesson() {
     }
 }
 
+/** 12 dilimli çember. Ders ve yenilikler sayfası (ui/WhatsNewSheet, süs olarak) */
 @Composable
-private fun FifthsCircle(selected: Int, onSelect: (Int) -> Unit) {
+internal fun FifthsCircle(selected: Int, onSelect: (Int) -> Unit) {
     val bg = ThemeColor.bg.color
     val slots = CircleOfFifths.slots
     val fills = slots.map { s ->

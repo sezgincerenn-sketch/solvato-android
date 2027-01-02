@@ -23,9 +23,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -288,8 +286,7 @@ fun ExitConfirm(
 /**
  * Ortadaki küçük pencere: başlık, metin (boşsa yalnız başlık), solda ana düğme (mor), sağda ikinci düğme
  * (`primaryLast`: ana düğme sağda, iOS uyarı penceresindeki gibi). Sistem geri tuşu `onBack` (verilmezse ana düğme). Turdan çıkış onayı ve tur sonundaki "Puan ver" penceresi (puan-ver.md),
- * hesapta Drive izni (veri-kullanici-hesabinda.md). `content`: metin yerine kendi içeriği (WhatsNewDialog); büyük yazıda
- * sığmazsa kayar, düğmeler ekranda kalır.
+ * hesapta Drive izni (veri-kullanici-hesabinda.md).
  */
 @Composable
 fun ConfirmDialog(
@@ -302,7 +299,6 @@ fun ConfirmDialog(
     onSecondary: () -> Unit,
     onBack: () -> Unit = onPrimary,
     primaryLast: Boolean = false,
-    content: (@Composable () -> Unit)? = null,
 ) {
     BackHandler(onBack = onBack)
     Box(
@@ -323,7 +319,7 @@ fun ConfirmDialog(
         ) {
             Text(
                 title,
-                Modifier.padding(bottom = if (content != null) Space.s3.dp else if (text.isEmpty()) Space.s4.dp else Space.s1_5.dp),
+                Modifier.padding(bottom = if (text.isEmpty()) Space.s4.dp else Space.s1_5.dp),
                 style = AppText.ui(FontSize.md, FontWeight.bold),
                 color = ThemeColor.text.color,
             )
@@ -334,9 +330,6 @@ fun ConfirmDialog(
                     style = AppText.ui(FontSize.sm).lineHeight(1.5),
                     color = ThemeColor.textMuted.color,
                 )
-            }
-            if (content != null) {
-                Box(Modifier.weight(1f, fill = false).padding(bottom = Space.s4.dp).verticalScroll(rememberScrollState())) { content() }
             }
             val main = @Composable { m: Modifier ->
                 Text(

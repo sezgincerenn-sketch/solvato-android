@@ -611,11 +611,17 @@ class AppModel(
         persistence.markWhatsNewSeen()
     }
 
-    /** "Dene": Kelimelerle ritim dersi açılır; geri dönülünce Öğren */
-    fun tryWhatsNew() {
+    /** "Dene": o sayfadaki özellik açılır; geri dönülünce bulunduğu yer (Öğren ya da Oyunlar) */
+    fun tryWhatsNew(item: WhatsNewItem) {
         closeWhatsNew()
-        go(AppView.study)
-        openLesson(WhatsNew.lessonId)
+        when (item.target) {
+            WhatsNewTarget.rhythm -> studyFromResult("rhythm-cities")
+            WhatsNewTarget.fifths -> studyFromResult("chords-fifths")
+            WhatsNewTarget.challenge -> {
+                go(AppView.games)
+                go(AppView.gameChallenge)
+            }
+        }
     }
 
     // Gizlilik onayı

@@ -56,15 +56,22 @@ class WhatsNewTest {
         assertFalse(m.whatsNewVisible)
     }
 
-    @Test fun tryOpensLesson() {
-        val p = updated()
-        val m = open(p)
-        m.tryWhatsNew()
-        assertEquals(AppView.lesson, m.nav.current)
-        assertEquals("Kelimelerle ritim", Lessons.byId(m.lessonId)?.title)
-        m.back()
-        assertEquals(AppView.study, m.nav.current, "geri: Öğren")
-        assertFalse(open(p).whatsNewVisible)
+    @Test fun tryOpensEachFeature() {
+        listOf(AppView.study, AppView.study, AppView.games).forEachIndexed { i, back ->
+            val p = updated()
+            val m = open(p)
+            val item = WhatsNew.items[i]
+            m.tryWhatsNew(item)
+            if (i < 2) {
+                assertEquals(AppView.lesson, m.nav.current)
+                assertEquals(item.title, Lessons.byId(m.lessonId)?.title)
+            } else {
+                assertEquals(AppView.gameChallenge, m.nav.current)
+            }
+            m.back()
+            assertEquals(back, m.nav.current, "geri: Öğren ya da Oyunlar")
+            assertFalse(open(p).whatsNewVisible, "Dene de bitirir")
+        }
     }
 
     /** Önce hesap taşıma, yenilikler sonraki açılışta */
@@ -96,12 +103,17 @@ class WhatsNewTest {
         assertEquals("Solfado'da yenilikler", WhatsNew.title)
         assertEquals(
             listOf(
-                "🎵 Kelimelerle ritim: Ritimleri Ankara, Tatvan, Terazi diye heceleyerek öğren.",
-                "⭕ Beşliler çemberi: Tonları çember üzerinde gör.",
-                "🔗 Bağlantıyla meydan oku: Arkadaşın dokunsun, aynı soruları çözsün.",
+                "Kelimelerle ritim: Ritimleri Ankara, Tatvan, Terazi diye heceleyerek öğren.",
+                "Beşliler çemberi: Tonları çember üzerinde gör.",
+                "Bağlantıyla meydan oku: Arkadaşın dokunsun, aynı soruları çözsün.",
             ),
-            WhatsNew.items.map { "${it.emoji} ${it.title}: ${it.text}" },
+            WhatsNew.items.map { "${it.title}: ${it.text}" },
         )
-        assertEquals(listOf("Kapat", "Dene"), listOf(WhatsNew.close, WhatsNew.tryIt))
+        assertEquals(listOf("Sıradaki", "Sıradaki", "Kapat"), (0..2).map(WhatsNew::leftTitle))
+        assertEquals("Dene", WhatsNew.tryIt)
+        assertEquals("3 yenilikten 1.", WhatsNew.position(0))
+        assertEquals("Dene: Beşliler çemberi", WhatsNew.tryLabel(WhatsNew.items[1]))
+        assertEquals(listOf("Ankara", "Tatvan", "Terazi"), WhatsNew.samplePatterns.map { it.city })
+        assertEquals("🎹 Solfado · Meydan okuma\nKarışık · 8/10 · 42 sn\n🟩🟩🟥🟩🟩🟩🟩🟥🟩🟩", WhatsNew.sampleMessage)
     }
 }
