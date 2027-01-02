@@ -31,6 +31,8 @@ ve yol haritası `solvato-ios` `docs/URUN.md`'de (tek kaynak orası).
 - Kod değiştiren her işi **`bitir`** becerisiyle bitir (testler, ortak dosyalar, derleme, README, commit, push).
 - Bir aşama bitince main'e göndermeden önce **`inceleyici`** ajanına inceletebilirsin; yalnız doğruluk bulgularını
   düzelt.
+- **Google Play'de yayında olan derleme: 2015** (commit `e5e6fc0`, 2 Ocak 2027). Yayındaki davranışı sorarken buna bak; yeni
+  sürüm yayınlanınca bu satırı güncelle.
 - Kanıtla konuş: "geçti" deme, komutu ve sonucunu ya da ekran görüntüsünü göster.
 
 ## Komutlar
