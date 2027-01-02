@@ -3,6 +3,8 @@
 // A2: sekmeler, alt ekran çubuğu. A3: ana sayfa ve ipuçları, soru turu, tur sonucu ve kutlama (senaryolar.json ile iOS'la aynı veri). Ekranlar yazıldıkça iOS senaryo adlarıyla buraya eklenir.
 package com.solvato.app
 
+import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -216,6 +218,44 @@ abstract class EkranTest {
     @Test fun pratikIpucu1() = scenarioShot("pratik-ipucu-1", ThemeMode.dark)
     @Test fun pratikIpucu1Acik() = scenarioShot("pratik-ipucu-1", ThemeMode.light)
     @Test fun pratikIpucu5() = scenarioShot("pratik-ipucu-5", ThemeMode.dark, nexts = 4)
+
+    // MARK: Yenilikler penceresi (yenilikler.md; iOS testYenilikler)
+    private fun whatsNewShot(name: String, mode: ThemeMode, fontScale: Float = 1f, tap: String? = null): AppModel {
+        AudioOutput.disabled = true
+        RuntimeEnvironment.setFontScale(fontScale)
+        val m = scenario("pratik")
+        m.whatsNewPending = true
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalModelState provides ModelState(m)) {
+                SolvatoTheme(mode) { TypeSizeLimit(AppTypeSize.app) { AppRoot() } }
+            }
+        }
+        fun frames(n: Int) = repeat(n) {
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeByFrame()
+        }
+        frames(40)
+        rule.onNode(hasText("Dene") and hasClickAction()).assertIsDisplayed()
+        if (tap == null) {
+            rule.onRoot().captureRoboImage("build/outputs/roborazzi/$device/$name-${mode.rawValue}.png")
+        } else {
+            rule.onNode(hasText(tap) and hasClickAction()).performClick()
+            frames(30)
+        }
+        return m
+    }
+    @Test fun yenilikler() { whatsNewShot("yenilikler", ThemeMode.dark) }
+    @Test fun yeniliklerAcik() { whatsNewShot("yenilikler", ThemeMode.light) }
+    @Test fun yeniliklerBuyukYazi() { whatsNewShot("yenilikler-buyuk-yazi", ThemeMode.light, fontScale = 2f) }
+    @Test fun yeniliklerDene() {
+        val m = whatsNewShot("yenilikler-dene", ThemeMode.dark, tap = "Dene")
+        assertEquals(AppView.lesson to "rhythm-cities", m.nav.current to m.lessonId)
+    }
+    @Test fun yeniliklerKapat() {
+        val m = whatsNewShot("yenilikler-kapat", ThemeMode.dark, tap = "Kapat")
+        assertEquals(AppView.home to false, m.nav.current to m.whatsNewPending)
+    }
 
     // MARK: Açılış ve tanıtım (iOS testAcilis, testTanitim, testTanitimDevam)
 

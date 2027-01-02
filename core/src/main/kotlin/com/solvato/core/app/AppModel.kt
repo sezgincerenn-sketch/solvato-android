@@ -109,6 +109,9 @@ class AppModel(
         set(value) { field = value; notifyChanged() }
     var showOnboarding: Boolean = false
         set(value) { field = value; notifyChanged() }
+    /** Bu açılışta "Solfado'da yenilikler" gösterilecek (yenilikler.md; test senaryosunda yalnız istenirse) */
+    var whatsNewPending = false
+        set(value) { field = value; notifyChanged() }
     /** Öğren'de açık ders */
     var lessonId = "notes-treble"
         set(value) { field = value; notifyChanged() }
@@ -151,6 +154,9 @@ class AppModel(
         settings = s
         showOnboarding = !s.onboarded
         sessionQuestions = Session.questions(FilterCategory.all, s, random)
+        // Yenilikler yalnız güncelleyene: yeni kuran (tanıtımı bitmemiş) için bu baskı görülmüş sayılır
+        if (!s.onboarded) persistence.markWhatsNewSeen()
+        whatsNewPending = WhatsNew.pending(persistence.whatsNewSeen(), persistence.loadAccount(), clock().date.toEpochMilli())
         ready = true
     }
 
@@ -593,6 +599,23 @@ class AppModel(
     /** Puan istendi: gün ve sürüm saklanır; rated: "Puan ver"e basıldı (bir daha sorulmaz) */
     fun markReviewAsked(version: String, rated: Boolean = false) {
         persistence.save(ReviewAskState(now.todayKey, version, rated))
+    }
+
+    // Yenilikler (yenilikler.md)
+    /** Pencere şu an açık mı: Ana sayfada; açılış, tanıtım, kutlama ve ipuçları kapalıyken */
+    val whatsNewVisible: Boolean get() = whatsNewPending && nav.current == AppView.home && !overlayOpen && settings.coachDone
+
+    /** "Kapat": bir daha çıkmaz */
+    fun closeWhatsNew() {
+        whatsNewPending = false
+        persistence.markWhatsNewSeen()
+    }
+
+    /** "Dene": Kelimelerle ritim dersi açılır; geri dönülünce Öğren */
+    fun tryWhatsNew() {
+        closeWhatsNew()
+        go(AppView.study)
+        openLesson(WhatsNew.lessonId)
     }
 
     // Gizlilik onayı

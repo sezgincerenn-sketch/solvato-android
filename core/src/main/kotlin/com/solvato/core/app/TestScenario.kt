@@ -12,6 +12,7 @@ class TestScenario private constructor(
     val seed: UInt,
     val splash: Boolean,
     val revealAnswers: Boolean,
+    val whatsNew: Boolean,
 ) {
     /** Senaryonun uygulama durumu: bellekte depo, İstanbul saatiyle sabit an, tohumlu rastgelelik */
     fun makeModel(): AppModel {
@@ -22,6 +23,7 @@ class TestScenario private constructor(
         m.revealAnswers = revealAnswers
         // Puan ver penceresi testlerde ve ekran görüntüsü alımında çıkmaz (puan-ver.md)
         m.reviewAskEnabled = false
+        m.whatsNewPending = whatsNew
         return m
     }
 
@@ -34,6 +36,8 @@ class TestScenario private constructor(
         const val splashKey = "SOLVATO_SENARYO_ACILIS"
         /** "1": soru ekranında doğru tuş ve şık test kimliğiyle işaretlenir (mağaza görselleri; kullanıcıya görünmez) */
         const val answersKey = "SOLVATO_SENARYO_CEVAP"
+        /** "1": "Solfado'da yenilikler" penceresi açılsın (yenilikler.md); verilmezse testlerde çıkmaz */
+        const val whatsNewKey = "SOLVATO_SENARYO_YENILIK"
 
         /** Senaryo yoksa null (normal açılış) */
         fun from(env: Map<String, String>): TestScenario? {
@@ -42,7 +46,10 @@ class TestScenario private constructor(
             val store = LinkedHashMap<String, String>()
             for ((k, v) in o.entries) v.string?.let { store[k] = it }
             val now = env[nowKey]?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: Date.now()
-            return TestScenario(store, now, env[seedKey]?.toUIntOrNull() ?: 20_261_118u, env[splashKey] == "1", env[answersKey] == "1")
+            return TestScenario(
+                store, now, env[seedKey]?.toUIntOrNull() ?: 20_261_118u, env[splashKey] == "1", env[answersKey] == "1",
+                env[whatsNewKey] == "1",
+            )
         }
     }
 }
